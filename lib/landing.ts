@@ -6,7 +6,7 @@ export const HERO = {
   kicker: "Carteira de fundos imobiliários",
   title: "Sua carteira de FIIs em papel e tijolo.",
   subtitle:
-    "O FIInance mostra quanto você investiu, o peso de cada fundo e quanto a carteira deve render por mês. Você dá uma nota a cada fundo, e ele diz onde aportar para chegar na carteira que você quer.",
+    "O FIInance mostra quanto você investiu, o peso de cada fundo e quanto a carteira deve render por mês. Você dá uma nota a cada fundo, e ele compara a carteira com a meta que as notas definem.",
   note: "Grátis. Crie uma conta e sua carteira fica salva em qualquer aparelho.",
 };
 
@@ -22,8 +22,8 @@ export const STEPS: Step[] = [
     text: "De 1 a 10. A nota define a meta do fundo na carteira: quanto maior, maior a fatia.",
   },
   {
-    title: "Aporte onde falta",
-    text: "Veja quem está abaixo da meta e quanto do próximo aporte vai para cada fundo.",
+    title: "Acompanhe a carteira",
+    text: "Veja o peso de cada fundo contra a meta, os proventos esperados e a diversificação por tipo, segmento e risco.",
   },
 ];
 
@@ -45,7 +45,7 @@ export const FEATURES: Feature[] = [
   {
     icon: "target",
     title: "Meta pela nota",
-    text: "Compare o peso de cada fundo com a meta dada pela nota e saiba onde aportar antes de comprar.",
+    text: "Compare o peso de cada fundo com a meta dada pela nota e veja quem está acima ou abaixo dela.",
   },
   {
     icon: "calculator",
@@ -55,7 +55,7 @@ export const FEATURES: Feature[] = [
   {
     icon: "device",
     title: "No celular e no computador",
-    text: "Tema claro ou escuro, barra de abas no celular e uma carteira que vira lista em telas pequenas.",
+    text: "Instale como app no computador ou no celular. Tema claro ou escuro e uma carteira que vira lista em telas pequenas.",
   },
   {
     icon: "account",

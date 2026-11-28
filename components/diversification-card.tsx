@@ -8,13 +8,16 @@ const NEUTRAL = "var(--c-track)";
 
 const typeColor = (name: string) => (name === "Papel" ? "var(--c-paper)" : "var(--c-brick)");
 
-/** Cada nome da lista leva sempre a mesma cor; o que não está na lista ("sem segmento") fica neutro. */
+/**
+ * Cada nome da lista leva sempre a mesma cor; o que não está nela fica neutro:
+ * "outro" e "sem segmento" (a convenção para "outros" é o cinza).
+ */
 const slotColor = (names: readonly string[]) => (name: string) => {
   const i = names.indexOf(name);
   return i < 0 ? NEUTRAL : `var(--c-series-${i + 1})`;
 };
 
-const segmentColor = slotColor(BRICK_SEGMENTS);
+const segmentColor = slotColor(BRICK_SEGMENTS.filter((s) => s !== "outro"));
 const riskColor = slotColor(RISK_PROFILES);
 
 /** Diversificação pelo valor investido: por tipo, tijolo por segmento e papel por risco. */

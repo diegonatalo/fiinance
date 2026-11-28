@@ -72,6 +72,16 @@ describe("FiiTable", () => {
     expect(row("Total")).toHaveTextContent("R$ 12,50");
   });
 
+  it("mostra o yield on cost de cada fundo e da carteira, e ordena por ele", async () => {
+    setup();
+    // 0,50 × 12 ÷ 100 = 6%; ÷ 10 = 60%; carteira: 12,50 × 12 ÷ 1.600 = 9,375%
+    expect(row("KNRI11")).toHaveTextContent("6,00%");
+    expect(row("MXRF11")).toHaveTextContent("60,00%");
+    expect(row("Total")).toHaveTextContent("9,38%");
+    await userEvent.click(header("Yield on cost"));
+    expect(tickers()[0]).toBe("MXRF11");
+  });
+
   it("mostra só o tipo filtrado", () => {
     setup("papel");
     expect(tickers()).toEqual(["MXRF11"]);

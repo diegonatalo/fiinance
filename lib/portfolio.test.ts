@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { distributionByRisk, distributionBySegment, distributionByType, NO_RISK, NO_SEGMENT } from "@/lib/distribution";
 import { donutArcs } from "@/lib/donut";
 import { calculateSummary, positionRows } from "@/lib/summary";
-import { minimumContribution, splitContribution, targetWeights } from "@/lib/targets";
+import { targetWeights } from "@/lib/targets";
 import type { Asset } from "@/types/fii";
 
 const asset = (over: Partial<Asset> & Pick<Asset, "id">): Asset => ({
@@ -38,6 +38,8 @@ describe("calculateSummary", () => {
     expect(summary).toMatchObject({ totalInvested: 2000, totalShares: 65, activeAssets: 3 });
     // 10 × 1,10 + 50 × 0,10 + 5 × 0,80
     expect(summary.expectedIncome).toBeCloseTo(20);
+    // 20 × 12 ÷ 2.000
+    expect(summary.yieldOnCost).toBeCloseTo(12);
   });
 
   it("fundo sem cotas não conta como ativo", () => {
@@ -48,7 +50,13 @@ describe("calculateSummary", () => {
   });
 
   it("carteira vazia", () => {
-    expect(calculateSummary([])).toEqual({ totalInvested: 0, totalShares: 0, activeAssets: 0, expectedIncome: 0 });
+    expect(calculateSummary([])).toEqual({
+      totalInvested: 0,
+      totalShares: 0,
+      activeAssets: 0,
+      expectedIncome: 0,
+      yieldOnCost: 0,
+    });
   });
 });
 
@@ -63,7 +71,17 @@ describe("positionRows", () => {
 
   it("sem nada investido, o peso é zero e a meta continua valendo", () => {
     const [row] = positionRows([asset({ id: "a", shares: 0, averagePrice: 0 })]);
-    expect(row).toMatchObject({ weight: 0, target: 100, gap: -100 });
+    expect(row).toMatchObject({ weight: 0, target: 100, gap: -100, yieldOnCost: 0 });
+  });
+
+  it("yield on cost de cada fundo: último rendimento × 12 ÷ preço médio", () => {
+    const [h, m] = positionRows(wallet);
+    // 1,10 × 12 ÷ 100 e 0,10 × 12 ÷ 10
+    expect(h.yieldOnCost).toBeCloseTo(13.2);
+    expect(m.yieldOnCost).toBeCloseTo(12);
+    // sem cotas, ainda vale pelo preço médio
+    const [watch] = positionRows([asset({ id: "w", shares: 0, averagePrice: 50, lastDividend: 0.5 })]);
+    expect(watch.yieldOnCost).toBeCloseTo(12);
   });
 });
 
@@ -78,49 +96,6 @@ describe("targetWeights", () => {
   it("notas iguais dividem igual", () => {
     const targets = targetWeights([asset({ id: "a" }), asset({ id: "b" })]);
     expect([...targets.values()]).toEqual([50, 50]);
-  });
-});
-
-describe("minimumContribution", () => {
-  it("o fundo mais acima da meta define o aporte", () => {
-    // HGLG precisa ser 40%: 1.000 ÷ 0,4 = 2.500 no total, 500 a mais
-    expect(minimumContribution(wallet)).toBeCloseTo(500);
-  });
-
-  it("carteira na meta não precisa de aporte", () => {
-    expect(minimumContribution([asset({ id: "a" }), asset({ id: "b" })])).toBe(0);
-  });
-
-  it("sem nada investido não há sugestão", () => {
-    expect(minimumContribution([])).toBeNull();
-  });
-});
-
-describe("splitContribution", () => {
-  it("com o aporte mínimo, cada fundo abaixo da meta recebe o que falta", () => {
-    const split = splitContribution(wallet, 500);
-    // total 2.500: MXRF e KNRI precisam de 750 cada, têm 500
-    expect(split.map((s) => s.asset.id)).toEqual(["mxrf", "knri"]);
-    expect(split[0].amount).toBeCloseTo(250);
-    expect(split[1].amount).toBeCloseTo(250);
-  });
-
-  it("um aporte menor é dividido na proporção do que falta", () => {
-    const lopsided = [
-      asset({ id: "a", averagePrice: 100 }),
-      asset({ id: "b", averagePrice: 50 }),
-      asset({ id: "c", averagePrice: 0, shares: 0 }),
-    ];
-    // total 1.500 + 300 = 1.800; meta 600 cada: faltam 100 em b e 600 em c
-    const split = splitContribution(lopsided, 300);
-    expect(split.map((s) => s.asset.id)).toEqual(["c", "b"]);
-    expect(split[0].amount).toBeCloseTo((600 / 700) * 300);
-    expect(split[1].amount).toBeCloseTo((100 / 700) * 300);
-    expect(split.reduce((acc, s) => acc + s.amount, 0)).toBeCloseTo(300);
-  });
-
-  it.each([0, -10, Number.NaN])("aporte %s não divide nada", (amount) => {
-    expect(splitContribution(wallet, amount)).toEqual([]);
   });
 });
 

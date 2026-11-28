@@ -7,6 +7,7 @@ export type BrickSegment =
   | "lajes corporativas"
   | "shoppings"
   | "fazendas"
+  | "desenvolvimento"
   | "outro";
 
 export type RiskProfile = "High Grade" | "Middle Risk" | "High Yield";
@@ -18,6 +19,7 @@ export const BRICK_SEGMENTS: BrickSegment[] = [
   "lajes corporativas",
   "shoppings",
   "fazendas",
+  "desenvolvimento",
   "outro",
 ];
 

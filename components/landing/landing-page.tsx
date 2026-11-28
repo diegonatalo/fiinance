@@ -39,34 +39,44 @@ const HeroPreview = () => (
     <div className="flex flex-col gap-3.5 rounded-3xl border border-line bg-surface p-7">
       <span className="text-sm text-muted">Patrimônio</span>
       <span className="text-[clamp(36px,4.6vw,52px)] leading-none font-semibold tracking-[-0.045em] tabular-nums">
-        R$ 28.616,91
+        R$ 28.619,40
       </span>
       <span className="text-[15px] text-muted tabular-nums">investido em 7 fundos · 932 cotas</span>
-      <svg viewBox="0 0 800 200" preserveAspectRatio="none" className="block h-[120px] w-full">
-        <path
-          d="M20 170 L104 152 L188 132 L272 114 L356 106 L440 78 L524 66 L608 57 L692 46 L776 38 L776 200 L20 200 Z"
-          className="fill-fg"
-          fillOpacity="0.05"
-        />
-        <path
-          d="M20 170 L104 152 L188 132 L272 114 L356 106 L440 78 L524 66 L608 57 L692 46 L776 38"
-          fill="none"
-          className="stroke-fg"
-          strokeWidth="2.5"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      {/* donut papel × tijolo: 51,7% e 48,3% num círculo de comprimento 100 */}
+      <div className="flex items-center gap-6 pt-2">
+        <svg viewBox="0 0 42 42" className="size-[110px] shrink-0 -rotate-90">
+          <circle cx="21" cy="21" r="15.915" fill="none" strokeWidth="6" className="stroke-paper" strokeDasharray="50.7 49.3" />
+          <circle
+            cx="21"
+            cy="21"
+            r="15.915"
+            fill="none"
+            strokeWidth="6"
+            className="stroke-brick"
+            strokeDasharray="47.3 52.7"
+            strokeDashoffset="-51.7"
+          />
+        </svg>
+        <ul className="flex flex-col gap-2 text-sm tabular-nums">
+          <li>
+            <span className="text-paper">■</span> Papel <span className="text-muted">51,7%</span>
+          </li>
+          <li>
+            <span className="text-brick">■</span> Tijolo <span className="text-muted">48,3%</span>
+          </li>
+        </ul>
+      </div>
     </div>
     <div className="flex flex-wrap gap-3.5">
-      <div className="flex flex-[1_1_180px] flex-col gap-1 rounded-[20px] border border-brick/25 bg-brick/10 p-5">
-        <span className="text-[13px] text-brick-strong">Próximo aporte</span>
-        <span className="text-[22px] font-semibold tracking-[-0.03em] tabular-nums">R$ 8.381,84</span>
-        <span className="text-[13px] text-muted">em tijolo, para a meta 40/60</span>
+      <div className="flex flex-[1_1_180px] flex-col gap-1 rounded-[20px] border border-paper/25 bg-paper/10 p-5">
+        <span className="text-[13px] text-paper-strong">Proventos esperados</span>
+        <span className="text-[22px] font-semibold tracking-[-0.03em] tabular-nums">R$ 243,61</span>
+        <span className="text-[13px] text-muted">por mês, pelo último rendimento</span>
       </div>
       <div className="flex flex-[1_1_180px] flex-col gap-1 rounded-[20px] border border-line bg-surface p-5">
-        <span className="text-[13px] text-muted">Renda por mês</span>
-        <span className="text-[22px] font-semibold tracking-[-0.03em] tabular-nums">R$ 123,14</span>
-        <span className="text-[13px] text-muted">média de 12 meses</span>
+        <span className="text-[13px] text-muted">Yield on cost</span>
+        <span className="text-[22px] font-semibold tracking-[-0.03em] tabular-nums">10,21%</span>
+        <span className="text-[13px] text-muted">ao ano</span>
       </div>
     </div>
   </div>

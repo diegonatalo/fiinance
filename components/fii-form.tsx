@@ -122,7 +122,7 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
           />
         </Field>
 
-        <div role="group" aria-labelledby={typeLabel} className="grid gap-2">
+        <div role="group" aria-labelledby={typeLabel} className="grid content-start gap-2">
           <span id={typeLabel} className="text-[13px] text-muted">
             Tipo
           </span>
@@ -149,46 +149,34 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {type === "tijolo" ? (
-          <Field label="Segmento">
-            <Select value={segment} onChange={(e) => setSegment(e.target.value as BrickSegment)}>
-              {BRICK_SEGMENTS.map((s) => (
-                <option key={s} value={s}>
-                  {capitalize(s)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        ) : (
-          <Field label="Perfil de risco" error={errors.risk}>
-            <Select value={risk} onChange={(e) => setRisk(e.target.value as RiskProfile)} error={!!errors.risk}>
-              {risk === "" && (
-                <option value="" disabled>
-                  Escolha
-                </option>
-              )}
-              {RISK_PROFILES.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        )}
-
-        <Field label="Nota (1 a 10)" hint="Quanto maior, maior a meta do fundo na carteira.">
-          <Select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
-            {RATINGS.map((n) => (
-              <option key={n} value={n}>
-                {n}
+      {type === "tijolo" ? (
+        <Field label="Segmento">
+          <Select value={segment} onChange={(e) => setSegment(e.target.value as BrickSegment)}>
+            {BRICK_SEGMENTS.map((s) => (
+              <option key={s} value={s}>
+                {capitalize(s)}
               </option>
             ))}
           </Select>
         </Field>
-      </div>
+      ) : (
+        <Field label="Perfil de risco" error={errors.risk}>
+          <Select value={risk} onChange={(e) => setRisk(e.target.value as RiskProfile)} error={!!errors.risk}>
+            {risk === "" && (
+              <option value="" disabled>
+                Escolha
+              </option>
+            )}
+            {RISK_PROFILES.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Cotas" error={errors.shares}>
           <Input
             inputMode="numeric"
@@ -208,8 +196,10 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
             error={!!errors.averagePrice}
           />
         </Field>
+      </div>
 
-        <Field label="Último rendimento (R$ por cota)" error={errors.lastDividend}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Último rendimento (R$)" error={errors.lastDividend} hint="Por cota. Em branco vale zero.">
           <Input
             inputMode="decimal"
             value={dividend}
@@ -217,6 +207,16 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
             placeholder="1,10"
             error={!!errors.lastDividend}
           />
+        </Field>
+
+        <Field label="Nota (1 a 10)" hint="Quanto maior, maior a meta do fundo.">
+          <Select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
+            {RATINGS.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </Select>
         </Field>
       </div>
 

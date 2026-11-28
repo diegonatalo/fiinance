@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import { installCaptureScript } from "@/lib/install";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, THEME_COLORS } from "@/lib/site";
 import { THEME_KEY } from "@/lib/storage-keys";
 import { themeScript } from "@/lib/theme";
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: SITE_DESCRIPTION,
   icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  // instalado no iPhone pela Tela de Início
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -51,6 +54,10 @@ export default function RootLayout({
       <body>
         <Script id="tema" strategy="beforeInteractive">
           {themeScript(THEME_KEY, THEME_COLORS)}
+        </Script>
+        {/* guarda o aviso de "pode instalar" do navegador, que pode chegar antes do React */}
+        <Script id="instalar" strategy="beforeInteractive">
+          {installCaptureScript()}
         </Script>
         {children}
       </body>

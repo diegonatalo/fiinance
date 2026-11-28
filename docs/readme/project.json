@@ -41,11 +41,11 @@
     },
     {
       "title": "Proventos esperados",
-      "desc": "Último rendimento × cotas de cada fundo, somados: quanto a carteira deve pagar no mês."
+      "desc": "Último rendimento × cotas de cada fundo, somados, e o yield on cost de cada um e da carteira."
     },
     {
       "title": "Meta pela nota",
-      "desc": "Dê uma nota de 1 a 10 a cada fundo; ela define a meta, e o app divide o próximo aporte entre quem está abaixo."
+      "desc": "Dê uma nota de 1 a 10 a cada fundo; ela define a meta, e a carteira mostra quem está acima ou abaixo dela."
     },
     {
       "title": "Gráficos",
@@ -60,8 +60,8 @@
       "desc": "E-mail e senha: a carteira fica salva no banco e aparece igual no celular e no computador."
     },
     {
-      "title": "Tema e celular",
-      "desc": "Tema claro ou escuro, barra de abas e uma carteira em lista no celular."
+      "title": "App instalável",
+      "desc": "Instale no computador ou no celular (PWA), com tema claro ou escuro, barra de abas e carteira em lista no celular."
     }
   ],
   "banner": {

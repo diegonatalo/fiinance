@@ -8,8 +8,9 @@ type FieldProps = {
 };
 
 export const Field = ({ label, error, hint, children }: FieldProps) => {
+  // content-start: numa linha esticada pela vizinha, o espaço sobra embaixo, e não entre o rótulo e o campo
   return (
-    <label className="grid gap-2">
+    <label className="grid content-start gap-2">
       <span className="text-[13px] text-muted">{label}</span>
       {children}
       {error ? (

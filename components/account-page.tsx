@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { SignOutIcon } from "@phosphor-icons/react";
+import { InstallCard } from "@/components/install-app";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -82,6 +83,8 @@ export const AccountPage = () => {
           </Button>
         </div>
       </Card>
+
+      <InstallCard />
 
       <Card className="flex flex-col gap-4 border-down/30">
         <div className="flex flex-col gap-1.5">
