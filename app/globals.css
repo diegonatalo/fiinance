@@ -29,6 +29,14 @@
   --c-brick-light: #edb08e;
   --c-up: #12814b;
   --c-down: #c8344a;
+  /* cartão de destaque do painel: escuro nos dois temas */
+  --c-hero: #16181d;
+  --c-hero-line: #16181d;
+  --c-on-hero: #eef0f3;
+  --c-hero-muted: #c9ced6;
+  --c-hero-paper: #7aa7ff;
+  --c-hero-brick: #e8875a;
+  --c-selected: #eef3fd;
   /* fatias dos gráficos (segmentos e perfis de risco), validadas para daltonismo nos dois temas */
   --c-series-1: #2a78d6;
   --c-series-2: #eb6834;
@@ -62,6 +70,13 @@
   --c-brick-light: #f6c4a9;
   --c-up: #5fd39a;
   --c-down: #ff8a98;
+  --c-hero: #1a1e25;
+  --c-hero-line: #2a303a;
+  --c-on-hero: #eef0f3;
+  --c-hero-muted: #c9ced6;
+  --c-hero-paper: #7aa7ff;
+  --c-hero-brick: #e8875a;
+  --c-selected: #16233d;
   --c-series-1: #3987e5;
   --c-series-2: #d95926;
   --c-series-3: #199e70;
@@ -97,6 +112,13 @@
   --color-brick-light: var(--c-brick-light);
   --color-up: var(--c-up);
   --color-down: var(--c-down);
+  --color-hero: var(--c-hero);
+  --color-hero-line: var(--c-hero-line);
+  --color-on-hero: var(--c-on-hero);
+  --color-hero-muted: var(--c-hero-muted);
+  --color-hero-paper: var(--c-hero-paper);
+  --color-hero-brick: var(--c-hero-brick);
+  --color-selected: var(--c-selected);
 }
 
 html,

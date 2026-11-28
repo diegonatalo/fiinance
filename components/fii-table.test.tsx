@@ -23,9 +23,9 @@ const assets = [
   fii("h", "HGLG11", "tijolo", 5, 100, 2),
 ];
 
-const setup = (filter: TypeFilter = "all") => {
+const setup = (filter: TypeFilter = "all", query = "") => {
   const handlers = { onEdit: vi.fn(), onDelete: vi.fn() };
-  render(<FiiTable assets={assets} filter={filter} {...handlers} />);
+  render(<FiiTable assets={assets} filter={filter} query={query} {...handlers} />);
   return handlers;
 };
 
@@ -104,5 +104,27 @@ describe("FiiTable", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Editar" }));
     expect(onEdit).toHaveBeenCalledWith(assets[1]);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a busca mostra só os tickers que contêm o texto, sem diferença de maiúsculas", () => {
+    setup("all", " knr ");
+    expect(tickers()).toEqual(["KNRI11"]);
+  });
+
+  it("busca sem resultado avisa e esconde a tabela", () => {
+    setup("all", "XPML");
+    expect(screen.getByText(/Nenhum fundo com “XPML” no ticker/)).toBeInTheDocument();
+  });
+
+  it("no computador, o ticker abre o painel de detalhes ao lado da tabela", async () => {
+    const { onEdit } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Ver detalhes de HGLG11" }));
+    const panel = screen.getByRole("complementary", { name: "HGLG11" });
+    expect(panel).toHaveTextContent("R$ 500,00");
+    expect(panel).toHaveTextContent("2 · 20,0%");
+    await userEvent.click(within(panel).getByRole("button", { name: "Editar" }));
+    expect(onEdit).toHaveBeenCalledWith(assets[2]);
+    await userEvent.click(within(panel).getByRole("button", { name: "Fechar detalhes" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });

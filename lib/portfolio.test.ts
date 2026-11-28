@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { distributionByRisk, distributionBySegment, distributionByType, NO_RISK, NO_SEGMENT } from "@/lib/distribution";
 import { donutArcs } from "@/lib/donut";
-import { calculateSummary, positionRows } from "@/lib/summary";
+import { calculateSummary, furthestBelowTarget, positionRows } from "@/lib/summary";
 import { targetWeights } from "@/lib/targets";
 import type { Asset } from "@/types/fii";
 
@@ -82,6 +82,20 @@ describe("positionRows", () => {
     // sem cotas, ainda vale pelo preço médio
     const [watch] = positionRows([asset({ id: "w", shares: 0, averagePrice: 50, lastDividend: 0.5 })]);
     expect(watch.yieldOnCost).toBeCloseTo(12);
+  });
+});
+
+describe("furthestBelowTarget", () => {
+  it("acha o fundo mais abaixo da meta; no empate, o primeiro", () => {
+    // pesos 50/25/25 contra metas 40/30/30: MXRF e KNRI estão 5 p.p. abaixo
+    expect(furthestBelowTarget(positionRows(wallet))?.asset.id).toBe("mxrf");
+    const knriBigger = [hglg, mxrf, { ...knri, shares: 3 }];
+    expect(furthestBelowTarget(positionRows(knriBigger))?.asset.id).toBe("knri");
+  });
+
+  it("sem ninguém abaixo da meta, não aponta fundo", () => {
+    expect(furthestBelowTarget(positionRows([hglg]))).toBeNull();
+    expect(furthestBelowTarget([])).toBeNull();
   });
 });
 

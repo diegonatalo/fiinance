@@ -78,3 +78,14 @@ export function positionRows(assets: Asset[]): PositionRow[] {
     };
   });
 }
+
+/**
+ * O fundo mais abaixo da meta (o menor `gap`), ou `null` quando nenhum está
+ * abaixo dela por mais de 0,05 p.p. Num empate, fica o primeiro da lista.
+ */
+export function furthestBelowTarget(rows: PositionRow[]): PositionRow | null {
+  return rows.reduce<PositionRow | null>(
+    (worst, r) => (r.gap < -0.05 && (worst === null || r.gap < worst.gap) ? r : worst),
+    null,
+  );
+}

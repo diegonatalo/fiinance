@@ -6,7 +6,7 @@
 ├── lib/          lógica pura: resumo, metas pela nota, diversificação, donut, calculadoras, validação;
 │                 db/ (schema e conexão), data/ (leituras e Server Actions), auth (Better Auth)
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
-├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme
+├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme (claro, escuro ou sistema)
 ├── e2e/          testes de ponta a ponta (Playwright)
 ├── components/   interface (ui/: Button, Card, Modal, Field, Input), marca, providers, telas de conta
 └── proxy.ts      manda para /entrar quem abre o app sem o cookie de sessão
