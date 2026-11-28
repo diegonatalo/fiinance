@@ -42,7 +42,7 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 
 <sub>Capturas com dados fictícios, só para demonstração.</sub>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/shot-01.svg" /><img src="docs/assets/shot-01-light.svg" alt="Painel com o total investido, os proventos esperados, o yield on cost, a diversificação em donuts, o peso de cada fundo contra a meta e os proventos por fundo" width="380" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/shot-01.svg" /><img src="docs/assets/shot-01-light.svg" alt="Painel com o total investido, os proventos esperados, o yield on cost, a diversificação em donuts, o peso de cada fundo contra a meta e os proventos por fundo" width="100%" /></picture>
 
 <br />
 

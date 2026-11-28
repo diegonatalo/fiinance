@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
-import { formatBRL, formatKind, formatNumber, formatPct } from "@/lib/format";
-import { yieldOnCost, type PositionRow } from "@/lib/summary";
+import { formatBRL, formatPct } from "@/lib/format";
+import type { PositionRow } from "@/lib/summary";
 import type { Asset } from "@/types/fii";
 
 const typeColor = (asset: Asset) => (asset.type === "papel" ? "bg-paper" : "bg-brick");
@@ -50,7 +50,12 @@ export const WeightTargetCard = ({ rows, className }: { rows: PositionRow[]; cla
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted">A meta de cada fundo é a nota dele dividida pela soma das notas.</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className="text-xs text-muted">A meta de cada fundo é a nota dele dividida pela soma das notas.</p>
+        <Link href="/app/carteira" className="flex min-h-11 items-center text-[13px] font-medium text-paper-strong hover:underline">
+          Ver carteira →
+        </Link>
+      </div>
     </Card>
   );
 };
@@ -88,77 +93,5 @@ export const IncomeCard = ({ rows, className }: { rows: PositionRow[]; className
         </>
       )}
     </Card>
-  );
-};
-
-/** No computador: todos os fundos numa tabela compacta, com link para a carteira. */
-export const FundsOverview = ({ rows, className }: { rows: PositionRow[]; className?: string }) => {
-  if (rows.length === 0) return null;
-  const invested = rows.reduce((acc, r) => acc + r.invested, 0);
-  const income = rows.reduce((acc, r) => acc + r.income, 0);
-  // fundos sem cotas ficam de fora, mas a meta deles conta: a soma pode não dar 100%
-  const targets = rows.reduce((acc, r) => acc + r.target, 0);
-  return (
-    <section aria-labelledby="fundos-titulo" className={cn("overflow-hidden rounded-[20px] border border-line bg-surface", className)}>
-      <div className="flex items-center justify-between gap-3 border-b border-hairline px-6 py-3">
-        <h2 id="fundos-titulo" className="text-[17px] font-semibold tracking-tight">
-          Fundos
-        </h2>
-        <Link href="/app/carteira" className="flex min-h-11 items-center text-[13px] font-medium text-paper-strong hover:underline">
-          Abrir a carteira →
-        </Link>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[860px] border-collapse text-[13px] tabular-nums">
-          <caption className="sr-only">Resumo dos fundos</caption>
-          <thead>
-            <tr className="text-left text-xs text-muted">
-              <th scope="col" className="px-6 py-2.5 font-medium">Fundo</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Tipo</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Cotas</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Preço médio</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Investido</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Peso</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Meta</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Rendimento</th>
-              <th scope="col" className="px-6 py-2.5 text-right font-medium">Yield on cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.asset.id} className="border-t border-hairline">
-                <th scope="row" className="px-6 py-3 text-left font-normal">
-                  <span className="flex items-center gap-2.5">
-                    <span className={cn("size-2 rounded-full", typeColor(r.asset))} aria-hidden="true" />
-                    <span className="font-mono font-medium">{r.asset.ticker}</span>
-                    <span className="text-muted">nota {r.asset.rating}</span>
-                  </span>
-                </th>
-                <td className="px-3 py-3 text-fg-soft">{formatKind(r.asset)}</td>
-                <td className="px-3 py-3 text-right">{formatNumber(r.asset.shares)}</td>
-                <td className="px-3 py-3 text-right">{formatBRL(r.asset.averagePrice)}</td>
-                <td className="px-3 py-3 text-right font-semibold">{formatBRL(r.invested)}</td>
-                <td className="px-3 py-3 text-right">{formatPct(r.weight)}</td>
-                <td className="px-3 py-3 text-right text-muted">{formatPct(r.target)}</td>
-                <td className="px-3 py-3 text-right">{formatBRL(r.income)}</td>
-                <td className="px-6 py-3 text-right">{formatPct(r.yieldOnCost, 2)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-line bg-sunken font-semibold">
-              <th scope="row" colSpan={4} className="px-6 py-3 text-left">
-                Total
-              </th>
-              <td className="px-3 py-3 text-right">{formatBRL(invested)}</td>
-              <td className="px-3 py-3 text-right">{formatPct(100)}</td>
-              <td className="px-3 py-3 text-right">{formatPct(targets)}</td>
-              <td className="px-3 py-3 text-right">{formatBRL(income)}</td>
-              <td className="px-6 py-3 text-right">{formatPct(yieldOnCost(invested, income), 2)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </section>
   );
 };

@@ -71,8 +71,8 @@ test("o painel mostra o total, os proventos esperados e a diversificação", asy
   // 10 + 4 + 5
   await expect(main).toContainText("R$ 19,00");
 
-  const byType = main.getByRole("figure", { name: "Por tipo" });
-  await expect(byType).toContainText("Tijolo75,0%");
+  // papel × tijolo fica no card do total investido
+  await expect(main.getByRole("region", { name: "Resumo" })).toContainText("Papel 25,0% · Tijolo 75,0%");
   await expect(main.getByRole("figure", { name: "Tijolo por segmento" })).toContainText("Híbrido33,3%");
   await expect(main.getByRole("figure", { name: "Papel por risco" })).toContainText("High Grade100,0%");
 });
