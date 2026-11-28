@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import { FiiForm } from "@/components/fii-form";
 import { FiiTable, type TypeFilter } from "@/components/fii-table";
 import { PageHeader } from "@/components/page-header";
@@ -25,6 +25,7 @@ export const PortfolioPage = () => {
     usePortfolioContext();
   const notify = useToast();
   const [filter, setFilter] = useState<TypeFilter>("all");
+  const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Asset | null>(null);
 
@@ -89,6 +90,20 @@ export const PortfolioPage = () => {
             ))}
           </div>
         )}
+        {assets.length > 0 && (
+          <label className="flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-paper">
+            <MagnifyingGlassIcon size={16} aria-hidden="true" />
+            <span className="sr-only">Buscar fundo</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar por ticker"
+              autoComplete="off"
+              className="w-full min-w-0 bg-transparent text-[15px] text-fg outline-none placeholder:text-faint md:w-44"
+            />
+          </label>
+        )}
       </PageHeader>
 
       {assets.length === 0 ? (
@@ -105,6 +120,7 @@ export const PortfolioPage = () => {
         <FiiTable
           assets={assets}
           filter={filter}
+          query={query}
           onEdit={setEditing}
           onDelete={handleDelete}
         />

@@ -63,7 +63,17 @@ export const useTheme = (key: string, colors?: ThemeColors) => {
     [key, colors],
   );
 
-  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  // tema em uso e escolha salva numa só leitura ("dark:" = escuro pelo sistema), para
+  // as duas mudarem juntas
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    () => `${getSnapshot()}:${readChoice(key) ?? ""}`,
+    () => `${getServerSnapshot()}:`,
+  );
+  const [current, saved] = snapshot.split(":");
+  const theme = current as Theme;
+  /** O que a pessoa escolheu; `null` quando segue o sistema. */
+  const choice = parseTheme(saved);
 
   const setTheme = useCallback(
     (next: Theme) => {
@@ -78,10 +88,21 @@ export const useTheme = (key: string, colors?: ThemeColors) => {
     [key, colors],
   );
 
+  /** Volta a seguir o tema do sistema. */
+  const followSystem = useCallback(() => {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Armazenamento bloqueado: não havia escolha salva.
+    }
+    applyTheme(systemTheme(), colors);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  }, [key, colors]);
+
   const toggle = useCallback(
     () => setTheme(getSnapshot() === "dark" ? "light" : "dark"),
     [setTheme],
   );
 
-  return { theme, setTheme, toggle };
+  return { theme, choice, setTheme, followSystem, toggle };
 };

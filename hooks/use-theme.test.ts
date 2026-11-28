@@ -72,6 +72,23 @@ describe("useTheme", () => {
     expect(result.current.theme).toBe("light");
   });
 
+  it("diz o que foi escolhido e volta a seguir o sistema", () => {
+    vi.spyOn(window, "matchMedia").mockReturnValue({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as MediaQueryList);
+    const { result } = renderHook(() => useTheme(KEY));
+    expect(result.current.choice).toBeNull();
+    act(() => result.current.setTheme("light"));
+    expect(result.current.choice).toBe("light");
+    act(() => result.current.followSystem());
+    expect(result.current.choice).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
+    // o sistema está no escuro
+    expect(result.current.theme).toBe("dark");
+  });
+
   it("aplica a escolha feita em outra aba", () => {
     const { result } = renderHook(() => useTheme(KEY));
     localStorage.setItem(KEY, "dark");

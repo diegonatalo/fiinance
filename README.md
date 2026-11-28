@@ -42,7 +42,7 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 
 <sub>Capturas com dados fictícios, só para demonstração.</sub>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/shot-01.svg" /><img src="docs/assets/shot-01-light.svg" alt="Painel com o total investido, os proventos esperados, a diversificação em donuts e o peso de cada fundo" width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/shot-01.svg" /><img src="docs/assets/shot-01-light.svg" alt="Painel com o total investido, os proventos esperados, o yield on cost, a diversificação em donuts, o peso de cada fundo contra a meta e os proventos por fundo" width="380" /></picture>
 
 <br />
 
@@ -58,7 +58,7 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 
 <br />
 
-<img src="docs/assets/shot-04.svg" alt="Painel no celular, com o patrimônio e a meta de alocação, e carteira no celular, com cada fundo em uma linha" width="100%" />
+<img src="docs/assets/shot-04.svg" alt="Painel no celular, com o total investido e os indicadores, e carteira no celular, com um card por fundo e a barra de peso contra a meta" width="100%" />
 <br />
 <sub><b>No celular</b>: o layout se adapta à tela.</sub>
 
@@ -83,7 +83,7 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 <img src="docs/assets/f-05.svg" alt="Calculadoras: Número mágico e preço médio, já ligados à sua carteira, com opção de aplicar a compra simulada ao fundo." width="49%" />
 <img src="docs/assets/f-06.svg" alt="Conta: E-mail e senha: a carteira fica salva no banco e aparece igual no celular e no computador." width="49%" />
 <br />
-<img src="docs/assets/f-07.svg" alt="App instalável: Instale no computador ou no celular (PWA), com tema claro ou escuro, barra de abas e carteira em lista no celular." width="49%" />
+<img src="docs/assets/f-07.svg" alt="App instalável: Instale no computador ou no celular (PWA). No computador, barra lateral e painel de indicadores; no celular, barra de abas e um card por fundo. Tema claro, escuro ou o do sistema." width="49%" />
 
 </div>
 
@@ -181,7 +181,7 @@ SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts
 ├── lib/          lógica pura: resumo, metas pela nota, diversificação, donut, calculadoras, validação;
 │                 db/ (schema e conexão), data/ (leituras e Server Actions), auth (Better Auth)
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
-├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme
+├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme (claro, escuro ou sistema)
 ├── e2e/          testes de ponta a ponta (Playwright)
 ├── components/   interface (ui/: Button, Card, Modal, Field, Input), marca, providers, telas de conta
 └── proxy.ts      manda para /entrar quem abre o app sem o cookie de sessão

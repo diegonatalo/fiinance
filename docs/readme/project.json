@@ -61,7 +61,7 @@
     },
     {
       "title": "App instalável",
-      "desc": "Instale no computador ou no celular (PWA), com tema claro ou escuro, barra de abas e carteira em lista no celular."
+      "desc": "Instale no computador ou no celular (PWA). No computador, barra lateral e painel de indicadores; no celular, barra de abas e um card por fundo. Tema claro, escuro ou o do sistema."
     }
   ],
   "banner": {
@@ -79,7 +79,7 @@
         "file": "docs/screenshots/painel-dark.png",
         "file_light": "docs/screenshots/painel-light.png",
         "title": "Painel",
-        "alt": "Painel com o total investido, os proventos esperados, a diversificação em donuts e o peso de cada fundo"
+        "alt": "Painel com o total investido, os proventos esperados, o yield on cost, a diversificação em donuts, o peso de cada fundo contra a meta e os proventos por fundo"
       },
       {
         "file": "docs/screenshots/carteira.png",
@@ -99,7 +99,7 @@
           "docs/screenshots/mobile-carteira.png"
         ],
         "title": "No celular",
-        "alt": "Painel no celular, com o patrimônio e a meta de alocação, e carteira no celular, com cada fundo em uma linha",
+        "alt": "Painel no celular, com o total investido e os indicadores, e carteira no celular, com um card por fundo e a barra de peso contra a meta",
         "caption": "<b>No celular</b>: o layout se adapta à tela."
       }
     ]

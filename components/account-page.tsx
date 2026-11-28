@@ -4,14 +4,18 @@ import { useState, type FormEvent } from "react";
 import { SignOutIcon } from "@phosphor-icons/react";
 import { InstallCard } from "@/components/install-app";
 import { PageHeader } from "@/components/page-header";
+import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { useAccount } from "@/hooks/use-account";
+import { useTheme } from "@/hooks/use-theme";
 import { authClient } from "@/lib/auth-client";
 import { ACCOUNT_HEADER, deleteErrorMessage } from "@/lib/auth-form";
+import { THEME_COLORS } from "@/lib/site";
+import { THEME_KEY } from "@/lib/storage-keys";
 
 /**
  * Navegação completa de propósito, não `router.push`: descarta a carteira e o
@@ -21,6 +25,7 @@ const leave = () => window.location.assign(new URL("/", window.location.origin))
 
 export const AccountPage = () => {
   const account = useAccount();
+  const { choice, setTheme, followSystem } = useTheme(THEME_KEY, THEME_COLORS);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -64,6 +69,7 @@ export const AccountPage = () => {
     <>
       <PageHeader title="Conta" description="Sua carteira fica salva nesta conta, em qualquer aparelho." />
 
+      <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card className="flex flex-col gap-6">
         <div className="flex items-center gap-4">
           <span
@@ -82,6 +88,14 @@ export const AccountPage = () => {
             <SignOutIcon size={18} aria-hidden="true" /> Sair
           </Button>
         </div>
+      </Card>
+
+      <Card className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <CardTitle>Tema</CardTitle>
+          <p className="text-sm text-muted">Sem escolha, o app segue o tema do aparelho.</p>
+        </div>
+        <ThemePicker choice={choice} onChoose={setTheme} onFollowSystem={followSystem} />
       </Card>
 
       <InstallCard />
@@ -104,6 +118,7 @@ export const AccountPage = () => {
           </Button>
         </div>
       </Card>
+      </div>
 
       {error && (
         <p role="alert" className="rounded-[14px] border border-down/40 bg-down/10 px-4 py-3 text-sm font-medium text-down">

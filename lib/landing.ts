@@ -70,7 +70,7 @@ export type Screenshot = { light: string; dark: string; alt: string };
 export const SCREENSHOT: Screenshot = {
   light: "/landing/painel-claro.webp",
   dark: "/landing/painel-escuro.webp",
-  alt: "Painel do FIInance com patrimônio, proventos esperados, a diversificação em donuts e o peso de cada fundo.",
+  alt: "Painel do FIInance com o total investido, os proventos esperados, a diversificação em donuts e o peso de cada fundo contra a meta.",
 };
 
 export type Faq = { question: string; answer: string };
