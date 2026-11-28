@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/cn";
 import { formatBRL, formatDividend, formatKind, formatNumber, formatPct } from "@/lib/format";
-import { positionRows, type PositionRow } from "@/lib/summary";
+import { positionRows, yieldOnCost, type PositionRow } from "@/lib/summary";
 import type { Asset, FiiType } from "@/types/fii";
 
 export type TypeFilter = "all" | FiiType;
@@ -16,7 +16,7 @@ type FiiTableProps = {
   onDelete: (asset: Asset) => void;
 };
 
-type SortField = "ticker" | "invested" | "gap";
+type SortField = "ticker" | "invested" | "gap" | "yield";
 
 const typeBar = (asset: Asset) => (asset.type === "papel" ? "bg-paper" : "bg-brick");
 
@@ -67,6 +67,7 @@ export const FiiTable = ({ assets, filter, onEdit, onDelete }: FiiTableProps) =>
       const direction = asc ? 1 : -1;
       if (sort === "ticker") return x.asset.ticker.localeCompare(y.asset.ticker) * direction;
       if (sort === "gap") return (x.gap - y.gap) * direction;
+      if (sort === "yield") return (x.yieldOnCost - y.yieldOnCost) * direction;
       return (x.invested - y.invested) * direction;
     });
 
@@ -79,8 +80,8 @@ export const FiiTable = ({ assets, filter, onEdit, onDelete }: FiiTableProps) =>
     if (field === sort) setAsc(!asc);
     else {
       setSort(field);
-      // ticker de A a Z; abaixo da meta primeiro; maior investido primeiro
-      setAsc(field !== "invested");
+      // ticker de A a Z; abaixo da meta primeiro; maior investido e maior yield primeiro
+      setAsc(field === "ticker" || field === "gap");
     }
   }
 
@@ -130,7 +131,7 @@ export const FiiTable = ({ assets, filter, onEdit, onDelete }: FiiTableProps) =>
 
       {/* Computador: tabela. */}
       <div className="hidden overflow-x-auto rounded-[20px] border border-line bg-surface md:block">
-        <table className="w-full min-w-[960px] border-collapse tabular-nums">
+        <table className="w-full min-w-[1040px] border-collapse tabular-nums">
           <caption className="sr-only">Fundos da carteira</caption>
           <thead>
             <tr className="text-left font-mono text-[11px] tracking-[0.06em] text-subtle uppercase">
@@ -152,6 +153,9 @@ export const FiiTable = ({ assets, filter, onEdit, onDelete }: FiiTableProps) =>
               <th scope="col" className="px-3 py-[18px] text-right font-medium">
                 Rendimento
               </th>
+              <SortHeader field="yield" sort={sort} asc={asc} onSort={onSort} className="text-right">
+                Yield on cost
+              </SortHeader>
               <th scope="col" className="px-6 py-[18px] text-right font-medium">
                 Ações
               </th>
@@ -203,6 +207,12 @@ export const FiiTable = ({ assets, filter, onEdit, onDelete }: FiiTableProps) =>
                     <span className="text-xs text-muted">{formatDividend(r.asset.lastDividend)} por cota</span>
                   </span>
                 </td>
+                <td className="px-3 py-4 text-right">
+                  <span className="flex flex-col items-end">
+                    <span className="text-sm">{formatPct(r.yieldOnCost, 2)}</span>
+                    <span className="text-xs text-muted">ao ano</span>
+                  </span>
+                </td>
                 <td className="px-6 py-4">{actions(r.asset)}</td>
               </tr>
             ))}
@@ -217,6 +227,9 @@ export const FiiTable = ({ assets, filter, onEdit, onDelete }: FiiTableProps) =>
               <td className="px-3 py-5 text-right text-base font-semibold">{formatBRL(invested)}</td>
               <td className="py-5 pr-3 pl-7 text-[13px] text-muted">100%</td>
               <td className="px-3 py-5 text-right text-sm font-semibold">{formatBRL(income)}</td>
+              <td className="px-3 py-5 text-right text-sm font-semibold">
+                {formatPct(yieldOnCost(invested, income), 2)}
+              </td>
               <td className="px-6 py-5" />
             </tr>
           </tfoot>
@@ -244,6 +257,8 @@ export const FiiTable = ({ assets, filter, onEdit, onDelete }: FiiTableProps) =>
               <dd className="text-right">{formatDividend(open.asset.lastDividend)}</dd>
               <dt className="text-muted">Proventos esperados</dt>
               <dd className="text-right font-semibold">{formatBRL(open.income)}</dd>
+              <dt className="text-muted">Yield on cost</dt>
+              <dd className="text-right">{formatPct(open.yieldOnCost, 2)} ao ano</dd>
             </dl>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => { setOpen(null); onEdit(open.asset); }}>

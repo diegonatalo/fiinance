@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLink } from "@/components/brand";
+import { InstallButton } from "@/components/install-app";
 import { CalculatorsIcon, DashboardIcon, PortfolioIcon } from "@/components/nav-icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonClasses } from "@/components/ui/button";
@@ -58,6 +59,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <InstallButton />
             <ThemeToggle theme={theme} onToggle={toggle} />
             <Link
               href={paths.account}

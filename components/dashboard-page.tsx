@@ -3,7 +3,6 @@
 import { FundsCard, TopHoldings } from "@/components/composition-cards";
 import { DashboardHero } from "@/components/dashboard-hero";
 import { DiversificationCard } from "@/components/diversification-card";
-import { RebalanceCard } from "@/components/rebalance-card";
 import { usePortfolioContext } from "@/hooks/use-portfolio-context";
 import { positionRows } from "@/lib/summary";
 
@@ -17,10 +16,9 @@ export const DashboardPage = () => {
     <>
       <DashboardHero summary={summary} />
       <div className="flex flex-wrap gap-6">
-        <DiversificationCard assets={assets} className="order-3 w-full md:order-1" />
-        <RebalanceCard assets={assets} className="order-1 flex-[1_1_340px] md:order-2" />
-        <TopHoldings rows={rows} className="order-2 w-full md:hidden" />
-        <FundsCard rows={rows} className="order-4 flex-[999_1_520px] max-md:hidden md:order-3" />
+        <TopHoldings rows={rows} className="w-full md:hidden" />
+        <DiversificationCard assets={assets} className="w-full" />
+        <FundsCard rows={rows} className="w-full max-md:hidden" />
       </div>
     </>
   );

@@ -63,6 +63,19 @@ signedIn("com conta, a página inicial leva ao painel e a marca volta para ela",
   expect(errors).toEqual([]);
 });
 
+test("o app pode ser instalado: manifesto e ícones no ar", async ({ page, request }) => {
+  await page.goto("/");
+  const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+  expect(href).toBeTruthy();
+  const response = await request.get(href!);
+  expect(response.ok()).toBe(true);
+  const manifest = await response.json();
+  expect(manifest).toMatchObject({ name: "FIInance", start_url: "/app", display: "standalone" });
+  for (const icon of manifest.icons as { src: string }[]) {
+    expect((await request.get(icon.src)).ok(), icon.src).toBe(true);
+  }
+});
+
 test("os endereços antigos redirecionam para /app", async ({ request }) => {
   for (const [path, destination] of [
     ["/carteira", "/app/carteira"],

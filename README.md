@@ -75,15 +75,15 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 <div align="center">
 
 <img src="docs/assets/f-01.svg" alt="Cadastro: Ticker, cotas, preço médio, último rendimento e tipo: tijolo com segmento ou papel com perfil de risco." width="49%" />
-<img src="docs/assets/f-02.svg" alt="Proventos esperados: Último rendimento × cotas de cada fundo, somados: quanto a carteira deve pagar no mês." width="49%" />
+<img src="docs/assets/f-02.svg" alt="Proventos esperados: Último rendimento × cotas de cada fundo, somados, e o yield on cost de cada um e da carteira." width="49%" />
 <br />
-<img src="docs/assets/f-03.svg" alt="Meta pela nota: Dê uma nota de 1 a 10 a cada fundo; ela define a meta, e o app divide o próximo aporte entre quem está abaixo." width="49%" />
+<img src="docs/assets/f-03.svg" alt="Meta pela nota: Dê uma nota de 1 a 10 a cada fundo; ela define a meta, e a carteira mostra quem está acima ou abaixo dela." width="49%" />
 <img src="docs/assets/f-04.svg" alt="Gráficos: Donuts da diversificação por tipo, tijolo por segmento e papel por risco, e o peso de cada fundo." width="49%" />
 <br />
 <img src="docs/assets/f-05.svg" alt="Calculadoras: Número mágico e preço médio, já ligados à sua carteira, com opção de aplicar a compra simulada ao fundo." width="49%" />
 <img src="docs/assets/f-06.svg" alt="Conta: E-mail e senha: a carteira fica salva no banco e aparece igual no celular e no computador." width="49%" />
 <br />
-<img src="docs/assets/f-07.svg" alt="Tema e celular: Tema claro ou escuro, barra de abas e uma carteira em lista no celular." width="49%" />
+<img src="docs/assets/f-07.svg" alt="App instalável: Instale no computador ou no celular (PWA), com tema claro ou escuro, barra de abas e carteira em lista no celular." width="49%" />
 
 </div>
 
@@ -148,7 +148,7 @@ O modelo está em [`.env.example`](.env.example). Em desenvolvimento, o banco pr
 pnpm test
 ```
 
-Usa [Vitest](https://vitest.dev). Os testes cobrem os cálculos da carteira (total investido, peso, meta pela nota, divisão do aporte, proventos esperados, preço médio, número mágico), a diversificação e a geometria do donut, a validação do que chega às Server Actions, a conversão para as linhas do banco (centavos), a migração do banco (contra um Postgres de verdade, quando há `DATABASE_URL`), as regras da conta (Better Auth com o adaptador em memória) e a formatação de números.
+Usa [Vitest](https://vitest.dev). Os testes cobrem os cálculos da carteira (total investido, peso, meta pela nota, proventos esperados, yield on cost, preço médio, número mágico), a diversificação e a geometria do donut, a validação do que chega às Server Actions, a conversão para as linhas do banco (centavos), a migração do banco (contra um Postgres de verdade, quando há `DATABASE_URL`), as regras da conta (Better Auth com o adaptador em memória) e a formatação de números.
 
 Para reexecutar ao salvar: `pnpm test:watch`.
 
@@ -223,9 +223,7 @@ Cada fundo guarda a posição que você informa: cotas, preço médio e último 
 | **Peso** | Fatia de cada fundo no total investido. O app não busca cotações. |
 | **Meta** | `nota do fundo ÷ soma das notas`. Notas 8, 6 e 6 dão 40%, 30% e 30%. |
 | **Proventos esperados** | `último rendimento × cotas`, somado entre os fundos: o que a carteira deve pagar no mês. |
-| **Yield on cost** | Proventos esperados × 12 ÷ total investido. |
-| **Aporte mínimo para a meta** | O fundo mais acima da meta define o tamanho da carteira: `max(investido ÷ meta) − total`. |
-| **Divisão do aporte** | Cada fundo recebe na proporção do que falta para a meta depois do aporte. |
+| **Yield on cost** | Último rendimento × 12 ÷ preço médio, em cada fundo; na carteira, proventos esperados × 12 ÷ total investido. |
 | **Diversificação** | Donuts pelo valor investido: por tipo, tijolo por segmento e papel por perfil de risco. |
 | **Número mágico** | `⌈preço da cota ÷ último rendimento⌉`: cotas para o provento do mês comprar uma nova. |
 

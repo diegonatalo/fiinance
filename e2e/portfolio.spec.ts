@@ -59,7 +59,7 @@ test("editar muda a posição e excluir pode ser desfeito", async ({ page }) => 
   await expect(page.getByText("Carteira vazia")).toBeVisible();
 });
 
-test("o painel mostra o total, os proventos esperados, a diversificação e onde aportar", async ({ page }) => {
+test("o painel mostra o total, os proventos esperados e a diversificação", async ({ page }) => {
   await addFii(page, "HGLG11", "10", "100,00", { kind: "Logístico", dividend: "1,00", rating: "8" });
   await addFii(page, "KNRI11", "5", "100,00", { kind: "Híbrido", dividend: "0,80", rating: "6" });
   await addFii(page, "MXRF11", "50", "10,00", { type: "papel", kind: "High Grade", dividend: "0,10", rating: "6" });
@@ -75,15 +75,6 @@ test("o painel mostra o total, os proventos esperados, a diversificação e onde
   await expect(byType).toContainText("Tijolo75,0%");
   await expect(main.getByRole("figure", { name: "Tijolo por segmento" })).toContainText("Híbrido33,3%");
   await expect(main.getByRole("figure", { name: "Papel por risco" })).toContainText("High Grade100,0%");
-
-  // metas 40/30/30: HGLG (50%) define o aporte mínimo de R$ 500, dividido entre KNRI e MXRF
-  await expect(main.getByText("R$ 500,00 levam todos os fundos à meta só com compras.")).toBeVisible();
-  // com R$ 1.000 a carteira vai a R$ 3.000: faltam R$ 200 em HGLG e R$ 400 em KNRI e em MXRF
-  await main.getByLabel("Valor do aporte (R$)").fill("1000");
-  const card = main.locator("section").filter({ has: page.getByRole("heading", { name: "Próximo aporte" }) });
-  const share = (ticker: string) => card.getByRole("listitem").filter({ hasText: ticker });
-  await expect(share("MXRF11")).toContainText("R$ 400,00");
-  await expect(share("HGLG11")).toContainText("R$ 200,00");
 });
 
 test("aplicar a compra simulada atualiza a posição do fundo", async ({ page }) => {

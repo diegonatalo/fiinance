@@ -80,6 +80,10 @@ describe("normalizeAsset", () => {
     });
   });
 
+  it.each(["fazendas", "desenvolvimento", "outro"])("aceita o segmento %s", (segment) => {
+    expect(normalizeAsset({ ...brick, segment })).toMatchObject({ segment });
+  });
+
   it("tijolo leva segmento e nunca perfil de risco", () => {
     expect(normalizeAsset({ ...brick, risk: "High Grade" })).toMatchObject({ segment: "logístico", risk: null });
   });
