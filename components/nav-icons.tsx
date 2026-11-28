@@ -25,9 +25,12 @@ export const DashboardIcon = () => (
   </Icon>
 );
 
+/** Carteira: o bolso da frente com o fecho. */
 export const PortfolioIcon = () => (
   <Icon>
-    <path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6" />
+    <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3" />
+    <path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" />
+    <path d="M21 12h-4a2 2 0 0 0 0 4h4z" />
   </Icon>
 );
 

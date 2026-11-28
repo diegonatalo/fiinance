@@ -4,8 +4,9 @@ import type { Slice } from "@/lib/distribution";
 import { donutArcs } from "@/lib/donut";
 import { formatBRL, formatPct } from "@/lib/format";
 
-const RADIUS = 48;
-const STROKE = 14;
+// anel fino num círculo maior: o furo tem ~114 px a 152 px, folga para o total no centro
+const RADIUS = 51;
+const STROKE = 10;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -38,8 +39,8 @@ export const DonutChart = ({ title, slices, color, empty, className }: DonutChar
       {arcs.length === 0 ? (
         <p className="py-6 text-[13px] text-muted">{empty}</p>
       ) : (
-        <div className="flex flex-wrap items-center gap-5" onMouseLeave={() => setActive(null)}>
-          <div className="relative size-[132px] shrink-0">
+        <div className="flex flex-wrap items-center gap-4" onMouseLeave={() => setActive(null)}>
+          <div className="relative size-[152px] shrink-0">
             <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
               <circle cx="60" cy="60" r={RADIUS} fill="none" stroke="var(--c-hairline)" strokeWidth={STROKE} />
               {arcs.map((a) => (
@@ -50,7 +51,7 @@ export const DonutChart = ({ title, slices, color, empty, className }: DonutChar
                   r={RADIUS}
                   fill="none"
                   stroke={color(a.name)}
-                  strokeWidth={active === a.name ? STROKE + 4 : STROKE}
+                  strokeWidth={active === a.name ? STROKE + 3 : STROKE}
                   strokeDasharray={`${a.length} ${CIRCUMFERENCE - a.length}`}
                   strokeDashoffset={-a.offset}
                   className={cn("cursor-default transition-[stroke-width,opacity]", dimmed(a.name) && "opacity-30")}
@@ -58,7 +59,7 @@ export const DonutChart = ({ title, slices, color, empty, className }: DonutChar
                 />
               ))}
             </svg>
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center tabular-nums">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 px-5 text-center tabular-nums">
               <span className="text-[11px] text-muted">Total</span>
               <span className="text-[13px] font-semibold">{formatBRL(total)}</span>
             </div>
@@ -77,7 +78,7 @@ export const DonutChart = ({ title, slices, color, empty, className }: DonutChar
                 <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: color(a.name) }} aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-fg-soft">{capitalize(a.name)}</span>
                 <span className="w-12 text-right font-medium text-fg">{formatPct(a.pct)}</span>
-                <span className="w-[92px] text-right whitespace-nowrap text-muted">{formatBRL(a.amount)}</span>
+                <span className="w-[78px] text-right text-xs whitespace-nowrap text-muted">{formatBRL(a.amount)}</span>
               </li>
             ))}
           </ul>
