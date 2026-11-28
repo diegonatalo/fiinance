@@ -1,6 +1,6 @@
 "use client";
 
-import { FundsOverview, IncomeCard, WeightTargetCard } from "@/components/dashboard-cards";
+import { IncomeCard, WeightTargetCard } from "@/components/dashboard-cards";
 import { DashboardStats } from "@/components/dashboard-stats";
 import { DiversificationCards } from "@/components/diversification-card";
 import { PageHeader } from "@/components/page-header";
@@ -26,7 +26,6 @@ export const DashboardPage = () => {
             <WeightTargetCard rows={rows} className="flex-[2_1_520px]" />
             <IncomeCard rows={rows} className="flex-[1_1_320px]" />
           </div>
-          <FundsOverview rows={rows} className="max-md:hidden" />
         </>
       )}
     </>
