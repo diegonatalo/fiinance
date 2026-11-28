@@ -1,9 +1,10 @@
 import Image from "next/image";
+import { cn } from "@/lib/cn";
 import { SCREENSHOT } from "@/lib/landing";
 
 /** Print do painel, no tema claro ou escuro conforme a página (classe `dark` no `<html>`). */
-export const Screenshot = () => (
-  <div className="overflow-hidden rounded-[18px] border border-hairline bg-bg">
+export const Screenshot = ({ className }: { className?: string }) => (
+  <div className={cn("overflow-hidden rounded-[18px] border border-hairline bg-bg", className)}>
     <Image
       src={SCREENSHOT.light}
       alt={SCREENSHOT.alt}
