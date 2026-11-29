@@ -36,11 +36,19 @@ describe("parseDecimal", () => {
     ["  42  ", 42],
     ["-3,2", -3.2],
     ["1 000,5", 1000.5],
+    ["1.000", 1000],
+    ["12.500", 12500],
+    ["1.234.567", 1234567],
+    ["-1.000", -1000],
+    ["0.125", 0.125],
+    ["1.5", 1.5],
+    ["12.50", 12.5],
+    ["1000", 1000],
   ])("lê %j como %s", (text, expected) => {
     expect(parseDecimal(text)).toBe(expected);
   });
 
-  it.each(["", "   ", "abc", "1,2,3", "12a", "--1"])("devolve NaN para %j", (text) => {
+  it.each(["", "   ", "abc", "1,2,3", "12a", "--1", "1.234.5", "1.2.3"])("devolve NaN para %j", (text) => {
     expect(parseDecimal(text)).toBeNaN();
   });
 
