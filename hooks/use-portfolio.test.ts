@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SAVE_ERROR, usePortfolio, type NewAsset, type Persistence } from "@/hooks/use-portfolio";
+import { SAVE_CONFLICT_MESSAGES } from "@/lib/data/save-result";
 import { EMPTY_DATA } from "@/lib/validation";
 
 const mxrf: NewAsset = {
@@ -79,8 +80,97 @@ describe("usePortfolio", () => {
     expect(p.current.assets).toEqual([]);
     expect(removed).toMatchObject({ id, ticker: "MXRF11" });
 
-    act(() => p.current.restoreAsset(removed!));
+    let restored = false;
+    act(() => {
+      restored = p.current.restoreAsset(removed!);
+    });
+    expect(restored).toBe(true);
     expect(p.current.assets).toHaveLength(1);
+  });
+
+  it("desfazer não duplica quando o ticker foi cadastrado de novo (FIN-04)", async () => {
+    const { calls, persistence } = fakePersistence();
+    const p = setup(persistence);
+    act(() => {
+      p.current.addAsset(mxrf);
+    });
+    let removed: ReturnType<typeof p.current.removeAsset> = null;
+    act(() => {
+      removed = p.current.removeAsset(p.current.assets[0].id);
+    });
+    act(() => {
+      p.current.addAsset(mxrf);
+    });
+    let restored = true;
+    act(() => {
+      restored = p.current.restoreAsset(removed!);
+    });
+    expect(restored).toBe(false);
+    expect(p.current.assets.map((a) => a.ticker)).toEqual(["MXRF11"]);
+    await waitFor(() => expect(p.current.saving).toBe(false));
+    expect(calls.map(([name]) => name)).toEqual(["addAsset", "removeAsset", "addAsset"]);
+  });
+
+  it("desfazer duas vezes devolve o fundo uma vez só", () => {
+    const p = setup();
+    act(() => {
+      p.current.addAsset(mxrf);
+    });
+    let removed: ReturnType<typeof p.current.removeAsset> = null;
+    act(() => {
+      removed = p.current.removeAsset(p.current.assets[0].id);
+    });
+    act(() => {
+      p.current.restoreAsset(removed!);
+    });
+    let again = true;
+    act(() => {
+      again = p.current.restoreAsset(removed!);
+    });
+    expect(again).toBe(false);
+    expect(p.current.assets).toHaveLength(1);
+  });
+
+  it("avisa quando o servidor não acha o fundo editado (FIN-03)", async () => {
+    const { persistence } = fakePersistence();
+    const updateAsset = vi.fn().mockResolvedValue({ ok: false, conflict: "not-found" });
+    const p = setup({ ...persistence, updateAsset });
+    act(() => {
+      p.current.addAsset(mxrf);
+    });
+    act(() => p.current.updateAsset(p.current.assets[0].id, { ...mxrf, rating: 9 }));
+    await waitFor(() => expect(p.current.saveError).toBe(SAVE_CONFLICT_MESSAGES["not-found"]));
+    await waitFor(() => expect(p.current.saving).toBe(false));
+  });
+
+  it("avisa quando o servidor recusa o desfazer porque o ticker voltou em outro aparelho (FIN-04)", async () => {
+    const { persistence } = fakePersistence();
+    const restoreAsset = vi.fn().mockResolvedValue({ ok: false, conflict: "ticker-taken" });
+    const p = setup({ ...persistence, restoreAsset });
+    act(() => {
+      p.current.addAsset(mxrf);
+    });
+    let removed: ReturnType<typeof p.current.removeAsset> = null;
+    act(() => {
+      removed = p.current.removeAsset(p.current.assets[0].id);
+    });
+    act(() => {
+      p.current.restoreAsset(removed!);
+    });
+    await waitFor(() => expect(p.current.saveError).toBe(SAVE_CONFLICT_MESSAGES["ticker-taken"]));
+  });
+
+  it("não mostra erro quando o servidor confirma a gravação", async () => {
+    const { persistence } = fakePersistence();
+    const updateAsset = vi.fn().mockResolvedValue({ ok: true });
+    const p = setup({ ...persistence, updateAsset });
+    act(() => {
+      p.current.addAsset(mxrf);
+    });
+    act(() => p.current.updateAsset(p.current.assets[0].id, { ...mxrf, rating: 9 }));
+    await waitFor(() => expect(p.current.saving).toBe(false));
+    expect(updateAsset).toHaveBeenCalledOnce();
+    expect(p.current.saveError).toBeNull();
   });
 
   it("remover um fundo que não existe não faz nada", () => {

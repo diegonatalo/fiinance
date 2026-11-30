@@ -90,3 +90,37 @@ test("aplicar a compra simulada atualiza a posição do fundo", async ({ page })
   await page.goto("/app/carteira");
   await expect(assetRow(page, "HGLG11")).toContainText("R$ 220,00");
 });
+
+test("editar um fundo excluído em outra aba avisa que não salvou", async ({ page }) => {
+  await addFii(page, "HGLG11", "10", "150,00");
+  await saved(page);
+  // a mesma conta numa segunda aba (mesmo contexto, mesmo cookie), que exclui o fundo
+  const other = await page.context().newPage();
+  await other.goto("/app/carteira");
+  await other.getByRole("table").getByRole("button", { name: "Excluir HGLG11" }).click();
+  await saved(other);
+
+  // a primeira aba ainda mostra o fundo e tenta editar
+  await page.getByRole("table").getByRole("button", { name: "Editar HGLG11" }).click();
+  const dialog = page.getByRole("dialog", { name: "Editar fundo" });
+  await dialog.getByLabel(/^Cotas/).fill("20");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "excluído em outro aparelho ou aba" })).toBeVisible();
+});
+
+test("desfazer depois de o ticker voltar em outra aba avisa que não deu", async ({ page }) => {
+  await addFii(page, "HGLG11", "10", "150,00");
+  await saved(page);
+  const other = await page.context().newPage();
+
+  await page.getByRole("table").getByRole("button", { name: "Excluir HGLG11" }).click();
+  await saved(page);
+  // outra aba cadastra o mesmo ticker de novo enquanto o "Desfazer" ainda está na tela
+  await addFii(other, "HGLG11", "5", "160,00");
+  await saved(other);
+
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Não deu para desfazer" })).toBeVisible();
+  await page.reload();
+  await expect(assetRow(page, "HGLG11")).toContainText("R$ 800,00");
+});

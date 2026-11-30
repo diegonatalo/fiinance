@@ -45,7 +45,12 @@ export const PortfolioPage = () => {
   function handleDelete(asset: Asset) {
     const removed = removeAsset(asset.id);
     if (!removed) return;
-    notify(`${asset.ticker} removido`, { label: "Desfazer", onClick: () => restoreAsset(removed) });
+    notify(`${asset.ticker} removido`, {
+      label: "Desfazer",
+      onClick: () => {
+        if (!restoreAsset(removed)) notify(`${asset.ticker} já está na carteira de novo; não deu para desfazer`);
+      },
+    });
   }
 
   const count = (type: TypeFilter) => assets.filter((a) => type === "all" || a.type === type).length;
