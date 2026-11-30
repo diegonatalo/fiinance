@@ -1,11 +1,16 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { saveConflictMessage } from "@/lib/data/save-result";
 import { uid } from "@/lib/id";
 import { calculateSummary } from "@/lib/summary";
 import type { Asset, AppData } from "@/types/fii";
 
 export type NewAsset = Omit<Asset, "id">;
 
-/** Onde cada mudança é gravada (as Server Actions, presas à conta da tela). */
+/**
+ * Onde cada mudança é gravada (as Server Actions, presas à conta da tela).
+ * `updateAsset` e `restoreAsset` devolvem um `SaveResult`: o servidor avisa quando
+ * não achou o fundo ou quando o ticker já voltou a ser usado.
+ */
 export type Persistence = {
   addAsset: (asset: Asset) => Promise<unknown>;
   updateAsset: (asset: Asset) => Promise<unknown>;
@@ -24,6 +29,12 @@ export function usePortfolio(initialData: AppData, persistence: Persistence) {
   const [pending, setPending] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
+  // O "Desfazer" do toast é chamado bem depois do render em que foi criado: ele
+  // confere a carteira de agora, não a daquele render.
+  const latestAssets = useRef(data.assets);
+  useEffect(() => {
+    latestAssets.current = data.assets;
+  }, [data.assets]);
 
   const assets = data.assets;
   const summary = useMemo(() => calculateSummary(assets), [assets]);
@@ -33,7 +44,10 @@ export function usePortfolio(initialData: AppData, persistence: Persistence) {
     queue.current = queue.current
       .then(run)
       .then(
-        () => undefined,
+        (result) => {
+          const conflict = saveConflictMessage(result);
+          if (conflict) setSaveError(conflict);
+        },
         () => setSaveError(SAVE_ERROR),
       )
       .finally(() => setPending((n) => n - 1));
@@ -66,9 +80,18 @@ export function usePortfolio(initialData: AppData, persistence: Persistence) {
     return asset;
   }
 
-  function restoreAsset(asset: Asset) {
+  /**
+   * Desfaz a exclusão. Devolve false (e não muda nada) quando o fundo já voltou ou
+   * quando o ticker foi cadastrado de novo depois da exclusão: a tela teria dois
+   * fundos com o mesmo ticker e o banco guardaria só um.
+   */
+  function restoreAsset(asset: Asset): boolean {
+    const current = latestAssets.current;
+    if (current.some((a) => a.id === asset.id || a.ticker === asset.ticker)) return false;
+    latestAssets.current = [...current, asset];
     setData((prev) => ({ ...prev, assets: [...prev.assets, asset] }));
     persist(() => persistence.restoreAsset(asset));
+    return true;
   }
 
   return {
