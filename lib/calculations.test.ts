@@ -52,9 +52,31 @@ describe("calculateMagicNumber", () => {
     expect(calculateMagicNumber(1, 100, 25)?.progress).toBe(25);
   });
 
+  it.each([
+    // FIN-02: em float, 9.3 / 0.093 = 100.00000000000001 e o ceil dava 101
+    [0.093, 9.3, 100],
+    [0.093, 9.31, 101],
+    [0.093, 9.29, 100],
+    [0.1, 10, 100],
+    [0.1, 10.01, 101],
+    [0.07, 7, 100],
+    [0.0825, 9.9, 120],
+    [0.0825, 9.91, 121],
+    [1.1, 110, 100],
+    [0.3, 0.9, 3],
+  ])("divisão exata não ganha uma cota a mais (provento %s, preço %s)", (dividend, price, expected) => {
+    expect(calculateMagicNumber(dividend, price, 0)?.magicNumber).toBe(expected);
+  });
+
+  it("o aporte que falta é cotas que faltam × preço, sem resto de float", () => {
+    expect(calculateMagicNumber(0.093, 9.3, 40)).toMatchObject({ missing: 60, missingContribution: 558 });
+  });
+
   it("devolve null sem provento ou preço válidos", () => {
     expect(calculateMagicNumber(0, 100, 1)).toBeNull();
     expect(calculateMagicNumber(1, -5, 1)).toBeNull();
     expect(calculateMagicNumber(Number.NaN, 100, 1)).toBeNull();
+    // provento abaixo de um centésimo de centavo não chega a valer nada
+    expect(calculateMagicNumber(0.00001, 100, 1)).toBeNull();
   });
 });
