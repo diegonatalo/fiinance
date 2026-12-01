@@ -140,8 +140,12 @@ export const assets = pgTable(
 
 /*
  * As tabelas abaixo são da versão anterior (posição calculada pelas operações,
- * proventos recebidos e meta papel × tijolo). O app não as usa mais; saem num
- * próximo PR, depois que este estiver em produção.
+ * proventos recebidos e meta papel × tijolo). Remoção em duas etapas (AGENTS.md):
+ * 1. feito: o app não lê nem grava mais nelas; `lib/db/legacy-tables.test.ts`
+ *    falha se algum código voltar a usá-las.
+ * 2. a fazer, em outro PR: apagar as três daqui e gerar a migração (`pnpm db:generate`).
+ * Até lá, os dados antigos de quem usou a versão anterior continuam no banco e
+ * saem junto com a conta (a política de privacidade avisa).
  */
 
 /** @deprecated não usada; a posição fica em `assets`. */
