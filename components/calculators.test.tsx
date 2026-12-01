@@ -51,6 +51,16 @@ describe("AveragePriceCalc", () => {
     expect(onRecord).toHaveBeenCalledWith(hglg, 10, 12);
   });
 
+  it("não deixa aplicar uma compra que passa do limite de cotas e explica por quê", async () => {
+    const onRecord = vi.fn();
+    render(<AveragePriceCalc assets={[{ ...hglg, shares: 9_999_995 }]} onRecord={onRecord} />);
+    await userEvent.type(field("Cotas compradas"), "10");
+    await userEvent.type(field("Preço por cota"), "12");
+    expect(screen.queryByRole("button", { name: /Aplicar esta compra/ })).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(/acima do limite de 10\.000\.000/);
+    expect(onRecord).not.toHaveBeenCalled();
+  });
+
   it("cotas fracionadas não podem ser aplicadas", async () => {
     render(<AveragePriceCalc assets={[hglg]} onRecord={vi.fn()} />);
     await userEvent.type(field("Cotas compradas"), "1,5");

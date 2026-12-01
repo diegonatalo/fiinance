@@ -1,4 +1,17 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { createContext, useContext, useId, type ReactNode } from "react";
+
+type FieldContextValue = {
+  /** id da mensagem de erro ou da dica, para o `aria-describedby` do campo */
+  describedBy?: string;
+  invalid: boolean;
+};
+
+const FieldContext = createContext<FieldContextValue>({ invalid: false });
+
+/** O que o `Field` em volta diz ao campo: se tem erro e qual texto o descreve. */
+export const useFieldContext = () => useContext(FieldContext);
 
 type FieldProps = {
   label: string;
@@ -8,16 +21,23 @@ type FieldProps = {
 };
 
 export const Field = ({ label, error, hint, children }: FieldProps) => {
-  // content-start: numa linha esticada pela vizinha, o espaço sobra embaixo, e não entre o rótulo e o campo
+  const id = useId();
+  const message = error || hint;
+  const messageId = message ? `${id}-${error ? "error" : "hint"}` : undefined;
+
+  // content-start: numa linha esticada pela vizinha, o espaço sobra embaixo, e não entre o rótulo e o campo.
+  // A mensagem fica fora do <label> para não entrar no nome do campo; ela é ligada por aria-describedby.
   return (
-    <label className="grid content-start gap-2">
-      <span className="text-[13px] text-muted">{label}</span>
-      {children}
-      {error ? (
-        <span className="text-xs text-down">{error}</span>
-      ) : (
-        hint && <span className="text-xs text-subtle">{hint}</span>
+    <div className="grid content-start gap-2">
+      <label className="grid gap-2">
+        <span className="text-[13px] text-muted">{label}</span>
+        <FieldContext.Provider value={{ describedBy: messageId, invalid: !!error }}>{children}</FieldContext.Provider>
+      </label>
+      {message && (
+        <span id={messageId} className={error ? "text-xs text-down" : "text-xs text-subtle"}>
+          {message}
+        </span>
       )}
-    </label>
+    </div>
   );
 };

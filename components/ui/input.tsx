@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes } from "react";
+import { useFieldContext } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 
 const base =
@@ -8,18 +9,31 @@ function border(error?: boolean) {
   return error ? "border-down" : "border-line";
 }
 
+/** Junta o `error` da prop ao do `Field` em volta e liga a mensagem dele ao campo. */
+function useFieldProps(error: boolean | undefined, describedBy: string | undefined) {
+  const field = useFieldContext();
+  const invalid = error ?? field.invalid;
+  return {
+    invalid,
+    "aria-invalid": invalid || undefined,
+    "aria-describedby": [describedBy, field.describedBy].filter(Boolean).join(" ") || undefined,
+  };
+}
+
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: boolean;
 };
 
-export const Input = ({ error, className, ...props }: InputProps) => {
-  return <input aria-invalid={error || undefined} className={cn(base, border(error), className)} {...props} />;
+export const Input = ({ error, className, "aria-describedby": describedBy, ...props }: InputProps) => {
+  const { invalid, ...aria } = useFieldProps(error, describedBy);
+  return <input {...aria} className={cn(base, border(invalid), className)} {...props} />;
 };
 
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   error?: boolean;
 };
 
-export const Select = ({ error, className, ...props }: SelectProps) => {
-  return <select aria-invalid={error || undefined} className={cn(base, border(error), className)} {...props} />;
+export const Select = ({ error, className, "aria-describedby": describedBy, ...props }: SelectProps) => {
+  const { invalid, ...aria } = useFieldProps(error, describedBy);
+  return <select {...aria} className={cn(base, border(invalid), className)} {...props} />;
 };
