@@ -12,6 +12,7 @@ import { usePortfolioContext } from "@/hooks/use-portfolio-context";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/cn";
 import { formatBRL, formatNumber } from "@/lib/format";
+import { LIMITS } from "@/lib/validation";
 import type { Asset } from "@/types/fii";
 
 const FILTERS: { value: TypeFilter; label: string }[] = [
@@ -28,6 +29,15 @@ export const PortfolioPage = () => {
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Asset | null>(null);
+
+  /** Abre o cadastro; com a carteira cheia, avisa em vez de abrir (o servidor recusaria). */
+  function startAdding() {
+    if (assets.length >= LIMITS.assetsPerUser) {
+      notify(`A carteira chegou ao limite de ${LIMITS.assetsPerUser} fundos. Exclua um fundo para cadastrar outro.`);
+      return;
+    }
+    setAdding(true);
+  }
 
   function handleAdd(asset: NewAsset) {
     addAsset(asset);
@@ -71,7 +81,7 @@ export const PortfolioPage = () => {
             </>
           )
         }
-        action={{ label: "Novo fundo", onClick: () => setAdding(true) }}
+        action={{ label: "Novo fundo", onClick: startAdding }}
       >
         {assets.length > 0 && (
           <div

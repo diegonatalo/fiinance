@@ -1,10 +1,10 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { assets } from "@/lib/db/schema";
+import { assets, user } from "@/lib/db/schema";
 import { getCurrentUser } from "@/lib/session";
-import { normalizeAsset, validId } from "@/lib/validation";
+import { LIMITS, normalizeAsset, validId } from "@/lib/validation";
 import { assetToRow } from "./rows";
 import { SAVED, type SaveResult } from "./save-result";
 
@@ -30,11 +30,33 @@ function valid<T>(value: T | null | undefined): T {
   return value;
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+const LIMIT_REACHED: SaveResult = { ok: false, conflict: "limit" };
+
+/**
+ * Quantos fundos a pessoa tem, com a linha dela em `user` travada até o fim da
+ * transação: dois cadastros ao mesmo tempo (abas, script) contam um depois do
+ * outro e não passam juntos do limite. `NO KEY UPDATE` não bloqueia o que só
+ * referencia a linha (sessões, contas).
+ */
+async function lockAndCountAssets(tx: Tx, userId: string) {
+  await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("no key update");
+  const [{ total }] = await tx.select({ total: count() }).from(assets).where(eq(assets.userId, userId));
+  return total;
+}
+
 /* ---------- Fundos ---------- */
 
-export async function addAsset(owner: unknown, asset: unknown) {
+/** Cadastra o fundo; recusa quando a carteira já tem `LIMITS.assetsPerUser` fundos. */
+export async function addAsset(owner: unknown, asset: unknown): Promise<SaveResult> {
   const userId = await requireUserId(owner);
-  await db.insert(assets).values(assetToRow(userId, valid(normalizeAsset(asset))));
+  const row = assetToRow(userId, valid(normalizeAsset(asset)));
+  return db.transaction(async (tx) => {
+    if ((await lockAndCountAssets(tx, userId)) >= LIMITS.assetsPerUser) return LIMIT_REACHED;
+    await tx.insert(assets).values(row);
+    return SAVED;
+  });
 }
 
 /** Grava o fundo editado; avisa quando ele não existe mais (excluído em outro aparelho ou aba). */
@@ -67,16 +89,22 @@ export async function removeAsset(owner: unknown, id: unknown) {
 /**
  * "Desfazer" a exclusão: devolve o fundo como estava. Se o mesmo fundo já voltou
  * (clique repetido), está tudo certo; se o ticker foi cadastrado de novo como outro
- * fundo, avisa em vez de sumir em silêncio.
+ * fundo, ou a carteira encheu enquanto isso, avisa em vez de sumir em silêncio.
  */
 export async function restoreAsset(owner: unknown, asset: unknown): Promise<SaveResult> {
   const userId = await requireUserId(owner);
   const row = assetToRow(userId, valid(normalizeAsset(asset)));
-  const inserted = await db.insert(assets).values(row).onConflictDoNothing().returning({ id: assets.id });
-  if (inserted.length > 0) return SAVED;
-  const [same] = await db
-    .select({ id: assets.id })
-    .from(assets)
-    .where(and(eq(assets.userId, userId), eq(assets.id, row.id)));
-  return same ? SAVED : { ok: false, conflict: "ticker-taken" };
+  return db.transaction(async (tx) => {
+    const room = (await lockAndCountAssets(tx, userId)) < LIMITS.assetsPerUser;
+    if (room) {
+      const inserted = await tx.insert(assets).values(row).onConflictDoNothing().returning({ id: assets.id });
+      if (inserted.length > 0) return SAVED;
+    }
+    const [same] = await tx
+      .select({ id: assets.id })
+      .from(assets)
+      .where(and(eq(assets.userId, userId), eq(assets.id, row.id)));
+    if (same) return SAVED;
+    return room ? { ok: false, conflict: "ticker-taken" } : LIMIT_REACHED;
+  });
 }

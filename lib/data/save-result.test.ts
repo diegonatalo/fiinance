@@ -13,6 +13,8 @@ describe("saveConflictMessage", () => {
     expect(saveConflictMessage({ ok: false, conflict: "ticker-taken" })).toBe(
       SAVE_CONFLICT_MESSAGES["ticker-taken"],
     );
+    expect(saveConflictMessage({ ok: false, conflict: "limit" })).toBe(SAVE_CONFLICT_MESSAGES.limit);
+    expect(SAVE_CONFLICT_MESSAGES.limit).toContain("limite de 200 fundos");
   });
 
   it("ignora um conflito desconhecido", () => {
