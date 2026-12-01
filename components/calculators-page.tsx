@@ -6,6 +6,7 @@ import { MagicNumberCalc } from "@/components/magic-number-calculator";
 import { PageHeader } from "@/components/page-header";
 import { usePortfolioContext } from "@/hooks/use-portfolio-context";
 import { useToast } from "@/hooks/use-toast";
+import { applyBuy } from "@/lib/average-price";
 import { cn } from "@/lib/cn";
 import { formatBRL, formatNumber } from "@/lib/format";
 import type { Asset } from "@/types/fii";
@@ -23,11 +24,15 @@ export const CalculatorsPage = () => {
   const [tab, setTab] = useState<Tab>("average");
 
   /** Aplica a compra simulada ao fundo: soma as cotas e grava o novo preço médio (em centavos). */
-  function applyBuy({ id, ...asset }: Asset, shares: number, price: number) {
-    const total = asset.shares + shares;
-    const averagePrice = Math.round(((asset.shares * asset.averagePrice + shares * price) / total) * 100) / 100;
-    updateAsset(id, { ...asset, shares: total, averagePrice });
-    notify(`${asset.ticker}: ${formatNumber(total)} cotas a ${formatBRL(averagePrice)}`);
+  function recordBuy(asset: Asset, shares: number, price: number) {
+    const buy = applyBuy(asset, shares, price);
+    if (!buy.ok) {
+      notify(buy.error);
+      return;
+    }
+    const { id, ...updated } = buy.asset;
+    updateAsset(id, updated);
+    notify(`${updated.ticker}: ${formatNumber(updated.shares)} cotas a ${formatBRL(updated.averagePrice)}`);
   }
 
   return (
@@ -59,7 +64,7 @@ export const CalculatorsPage = () => {
       <div className="flex flex-wrap gap-6">
         <AveragePriceCalc
           assets={assets}
-          onRecord={applyBuy}
+          onRecord={recordBuy}
           className={cn("flex-[1_1_520px]", tab !== "average" && "max-md:hidden")}
         />
         <MagicNumberCalc

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
-import { simulateAveragePrice } from "@/lib/average-price";
+import { applyBuy, simulateAveragePrice } from "@/lib/average-price";
 import { cn } from "@/lib/cn";
 import { formatBRL, formatChange, formatNumber } from "@/lib/format";
 import { parseDecimal, parseDecimalOrZero } from "@/lib/numbers";
@@ -36,7 +36,8 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
   const price = parseDecimal(newPrice);
   const result = simulateAveragePrice(currentShares, currentPrice, qty, price);
   const lowered = result ? result.variation <= 0 : false;
-
+  // só um fundo da carteira com cotas inteiras pode receber a compra; confere os limites antes de enviar
+  const buy = asset && result && Number.isInteger(qty) ? applyBuy(asset, qty, price) : null;
 
   return (
     <Card className={cn("flex flex-col gap-[22px]", className)}>
@@ -118,10 +119,15 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
                 <dd className="text-base font-semibold">{formatBRL(result.newTotalInvested)}</dd>
               </div>
             </dl>
-            {asset && Number.isInteger(qty) && (
+            {asset && buy?.ok && (
               <Button variant="outline" onClick={() => onRecord(asset, qty, price)}>
                 Aplicar esta compra ao fundo
               </Button>
+            )}
+            {buy && !buy.ok && (
+              <p role="status" className="text-sm text-down">
+                {buy.error} Não dá para aplicar esta compra ao fundo.
+              </p>
             )}
           </>
         )}

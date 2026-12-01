@@ -86,6 +86,17 @@ describe("FiiForm (novo fundo)", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("marca os campos inválidos, liga o erro a eles e foca o primeiro", async () => {
+    setup();
+    await userEvent.type(field("Ticker"), "HGLG11");
+    await submit();
+    const shares = screen.getByRole("textbox", { name: "Cotas" });
+    expect(shares).toHaveAttribute("aria-invalid", "true");
+    expect(shares).toHaveAccessibleDescription("Informe a quantidade");
+    expect(shares).toHaveFocus();
+    expect(field("Ticker")).not.toHaveAttribute("aria-invalid");
+  });
+
   it("valida ticker, cotas inteiras, preço médio com cotas e as casas decimais", async () => {
     const { onSubmit } = setup();
     await fill("ABC", "2,5", "150,505", "0,08251");

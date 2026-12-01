@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -49,6 +50,7 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
   const [rating, setRating] = useState(initial?.rating ?? DEFAULT_RATING);
   const [errors, setErrors] = useState<FormErrors>({});
   const typeLabel = useId();
+  const formRef = useRef<HTMLFormElement>(null);
 
   const normalizedTicker = ticker.trim().toUpperCase();
 
@@ -85,8 +87,12 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
   function handleSubmit(ev: React.FormEvent) {
     ev.preventDefault();
     const e = validate();
-    setErrors(e);
-    if (Object.keys(e).length > 0) return;
+    // renderiza os erros já, para levar o foco ao primeiro campo inválido
+    flushSync(() => setErrors(e));
+    if (Object.keys(e).length > 0) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      return;
+    }
 
     onSubmit({
       ticker: normalizedTicker,
@@ -109,7 +115,7 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
+    <form ref={formRef} onSubmit={handleSubmit} className="grid gap-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Ticker" error={errors.ticker}>
           <Input
