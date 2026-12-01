@@ -20,6 +20,8 @@ export const LIMITS = {
   priceCents: 100_000_000,
   /** último rendimento por cota: até R$ 10 mil, em centésimos de centavo */
   dividendHundredthCents: 100_000_000,
+  /** fundos numa carteira: o uso real tem dezenas; o teto impede encher o banco por script */
+  assetsPerUser: 200,
 } as const;
 
 type Obj = Record<string, unknown>;

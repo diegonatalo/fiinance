@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança nos textos (`AAAA-MM-DD`). */
-const UPDATED_AT = "2026-11-27";
+const UPDATED_AT = "2026-11-30";
 
 const linkClass = "font-medium text-paper underline underline-offset-2";
 
@@ -42,6 +42,11 @@ export const PrivacyPage = () => (
               <p>
                 <strong>Da carteira:</strong> os fundos que você cadastra: ticker, tipo, segmento ou perfil de risco,
                 cotas, preço médio, último rendimento e a nota que você dá a cada um.
+              </p>
+              <p>
+                <strong>Da versão anterior do app:</strong> se você usou o FIInance antes da carteira atual, as operações
+                de compra e venda, os proventos e a meta de papel × tijolo que você registrou ainda ficam guardados no
+                banco, sem uso. Eles serão apagados numa próxima atualização e já são apagados junto com a conta.
               </p>
               <p>
                 <strong>Neste navegador:</strong> o cookie de sessão, necessário para entrar, e a sua escolha de tema
