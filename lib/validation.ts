@@ -24,6 +24,10 @@ export const LIMITS = {
   assetsPerUser: 200,
 } as const;
 
+/** Campos em reais digitados na tela (`readMoney`): as casas e o máximo que o banco guarda. */
+export const PRICE_RULE = { places: 2, max: LIMITS.priceCents } as const;
+export const DIVIDEND_RULE = { places: 4, max: LIMITS.dividendHundredthCents } as const;
+
 type Obj = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);

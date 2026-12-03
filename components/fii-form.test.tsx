@@ -108,6 +108,30 @@ describe("FiiForm (novo fundo)", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("recusa \"1.100\" em reais, que seria lido como mil e cem, e pede a vírgula (FIN-14)", async () => {
+    const { onSubmit } = setup();
+    await fill("HGLG11", "1.000", "1.100", "1.100");
+    await submit();
+    expect(screen.getAllByText("Use vírgula para decimais (ex.: 1,10)")).toHaveLength(2);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    // nas cotas o ponto é milhar; com vírgula, o valor em reais não é ambíguo
+    await userEvent.clear(field("Preço médio"));
+    await userEvent.type(field("Preço médio"), "1.100,00");
+    await userEvent.clear(field("Último rendimento"));
+    await userEvent.type(field("Último rendimento"), "1,10");
+    await submit();
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ shares: 1000, averagePrice: 1100, lastDividend: 1.1 });
+  });
+
+  it("recusa valor acima do que o banco guarda", async () => {
+    const { onSubmit } = setup();
+    await fill("HGLG11", "1", "10", "10000,01");
+    await submit();
+    expect(screen.getByText(/^O máximo é R\$\s10\.000,00$/)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("com cotas, o preço médio é obrigatório", async () => {
     const { onSubmit } = setup();
     await fill("HGLG11", "10", "");

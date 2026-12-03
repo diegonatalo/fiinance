@@ -6,8 +6,8 @@ import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import type { NewAsset } from "@/hooks/use-portfolio";
 import { cn } from "@/lib/cn";
-import { parseDecimal } from "@/lib/numbers";
-import { LIMITS, TICKER_REGEX, toCents, toHundredthCents } from "@/lib/validation";
+import { parseDecimal, readMoney } from "@/lib/numbers";
+import { DIVIDEND_RULE, LIMITS, PRICE_RULE, TICKER_REGEX } from "@/lib/validation";
 import {
   BRICK_SEGMENTS,
   DEFAULT_RATING,
@@ -72,15 +72,12 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
     else if (!Number.isInteger(qty) || qty < 0) e.shares = "Use um número inteiro";
     else if (qty > LIMITS.shares) e.shares = "Quantidade grande demais";
 
-    const amount = price.trim() ? parseDecimal(price) : 0;
-    if (!Number.isFinite(amount) || amount < 0) e.averagePrice = "Valor inválido";
-    else if (toCents(amount, LIMITS.priceCents) === null) e.averagePrice = "Use no máximo 2 casas decimais";
-    else if (amount === 0 && qty > 0) e.averagePrice = "Informe o preço médio";
+    const amount = readMoney(price, PRICE_RULE);
+    if (amount.error) e.averagePrice = amount.error;
+    else if (!amount.value && qty > 0) e.averagePrice = "Informe o preço médio";
 
-    const paid = dividend.trim() ? parseDecimal(dividend) : 0;
-    if (!Number.isFinite(paid) || paid < 0) e.lastDividend = "Valor inválido";
-    else if (toHundredthCents(paid, LIMITS.dividendHundredthCents) === null)
-      e.lastDividend = "Use no máximo 4 casas decimais";
+    const paid = readMoney(dividend, DIVIDEND_RULE);
+    if (paid.error) e.lastDividend = paid.error;
     return e;
   }
 
@@ -100,8 +97,8 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
       segment: type === "tijolo" ? segment : null,
       risk: type === "papel" ? (risk as RiskProfile) : null,
       shares: parseDecimal(shares),
-      averagePrice: price.trim() ? parseDecimal(price) : 0,
-      lastDividend: dividend.trim() ? parseDecimal(dividend) : 0,
+      averagePrice: readMoney(price, PRICE_RULE).value ?? 0,
+      lastDividend: readMoney(dividend, DIVIDEND_RULE).value ?? 0,
       rating,
     });
 
