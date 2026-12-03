@@ -76,7 +76,9 @@ describe("calculateMagicNumber", () => {
     expect(calculateMagicNumber(0, 100, 1)).toBeNull();
     expect(calculateMagicNumber(1, -5, 1)).toBeNull();
     expect(calculateMagicNumber(Number.NaN, 100, 1)).toBeNull();
-    // provento abaixo de um centésimo de centavo não chega a valer nada
+    // FIN-15: mais casas do que o banco guarda não é arredondado em silêncio
     expect(calculateMagicNumber(0.00001, 100, 1)).toBeNull();
+    expect(calculateMagicNumber(0.12345, 100, 1)).toBeNull();
+    expect(calculateMagicNumber(1, 9.305, 1)).toBeNull();
   });
 });

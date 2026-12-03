@@ -6,7 +6,8 @@ import { Input, Select } from "@/components/ui/input";
 import { applyBuy, simulateAveragePrice } from "@/lib/average-price";
 import { cn } from "@/lib/cn";
 import { formatBRL, formatChange, formatNumber } from "@/lib/format";
-import { parseDecimal, parseDecimalOrZero } from "@/lib/numbers";
+import { liveMoneyError, parseDecimal, parseDecimalOrZero, readMoney } from "@/lib/numbers";
+import { LIMITS, PRICE_RULE } from "@/lib/validation";
 import type { Asset } from "@/types/fii";
 
 type AveragePriceCalcProps = {
@@ -17,6 +18,9 @@ type AveragePriceCalcProps = {
 };
 
 const MANUAL = "";
+
+/** Preço médio de uma posição digitada: só simula, então aceita as 4 casas que as corretoras mostram. */
+const CURRENT_PRICE_RULE = { places: 4, max: LIMITS.priceCents * 100 } as const;
 
 export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCalcProps) => {
   const held = assets.filter((a) => a.shares > 0);
@@ -31,13 +35,16 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
   const asset = held.find((a) => a.id === assetId) ?? null;
 
   const currentShares = asset ? asset.shares : parseDecimalOrZero(manualShares);
-  const currentPrice = asset ? asset.averagePrice : parseDecimalOrZero(manualPrice);
+  const manualPriceRead = readMoney(manualPrice, CURRENT_PRICE_RULE);
+  const currentPrice = asset ? asset.averagePrice : (manualPriceRead.value ?? NaN);
   const qty = parseDecimal(newShares);
-  const price = parseDecimal(newPrice);
+  // a compra pode ir para o fundo, então segue as casas do banco, sem arredondar
+  const priceRead = readMoney(newPrice, PRICE_RULE);
+  const price = priceRead.value ?? NaN;
   const result = simulateAveragePrice(currentShares, currentPrice, qty, price);
   const lowered = result ? result.variation <= 0 : false;
-  // só um fundo da carteira com cotas inteiras pode receber a compra; confere os limites antes de enviar
-  const buy = asset && result && Number.isInteger(qty) ? applyBuy(asset, qty, price) : null;
+  // só um fundo da carteira recebe a compra; `applyBuy` confere cotas inteiras e limites antes de enviar
+  const buy = asset && result ? applyBuy(asset, qty, price) : null;
 
   return (
     <Card className={cn("flex flex-col gap-[22px]", className)}>
@@ -64,7 +71,7 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
             <Field label="Cotas atuais">
               <Input inputMode="numeric" value={manualShares} onChange={(e) => setManualShares(e.target.value)} placeholder="0" />
             </Field>
-            <Field label="Preço médio atual">
+            <Field label="Preço médio atual" error={liveMoneyError(manualPrice, manualPriceRead)}>
               <Input inputMode="decimal" value={manualPrice} onChange={(e) => setManualPrice(e.target.value)} placeholder="R$ 0,00" />
             </Field>
           </>
@@ -72,7 +79,7 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
         <Field label="Cotas compradas">
           <Input inputMode="numeric" value={newShares} onChange={(e) => setNewShares(e.target.value)} placeholder="0" />
         </Field>
-        <Field label="Preço por cota">
+        <Field label="Preço por cota" error={liveMoneyError(newPrice, priceRead)}>
           <Input inputMode="decimal" value={newPrice} onChange={(e) => setNewPrice(e.target.value)} placeholder="R$ 0,00" />
         </Field>
       </div>

@@ -61,11 +61,21 @@ describe("AveragePriceCalc", () => {
     expect(onRecord).not.toHaveBeenCalled();
   });
 
-  it("cotas fracionadas não podem ser aplicadas", async () => {
+  it("cotas fracionadas não podem ser aplicadas, e a tela explica por quê (FIN-15)", async () => {
     render(<AveragePriceCalc assets={[hglg]} onRecord={vi.fn()} />);
     await userEvent.type(field("Cotas compradas"), "1,5");
     await userEvent.type(field("Preço por cota"), "12");
     expect(screen.queryByRole("button", { name: /Aplicar esta compra/ })).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(/com cotas inteiras/);
+  });
+
+  it("não arredonda o preço da compra: pede no máximo 2 casas (FIN-15)", async () => {
+    render(<AveragePriceCalc assets={[hglg]} onRecord={vi.fn()} />);
+    await userEvent.type(field("Cotas compradas"), "10");
+    await userEvent.type(field("Preço por cota"), "9,305");
+    expect(field("Preço por cota")).toHaveAccessibleDescription("Use no máximo 2 casas decimais");
+    expect(screen.queryByRole("button", { name: /Aplicar esta compra/ })).toBeNull();
+    expect(screen.getByText(/Preencha a compra/)).toBeInTheDocument();
   });
 });
 
@@ -79,6 +89,27 @@ describe("MagicNumberCalc", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
     expect(screen.getByText("60 cotas")).toBeInTheDocument();
     expect(screen.getByText(brl(6000))).toBeInTheDocument();
+  });
+
+  it("não calcula sobre um valor arredondado: explica as casas a mais e o zero (FIN-15)", async () => {
+    render(<MagicNumberCalc assets={[]} />);
+    await userEvent.type(field("Provento por cota"), "0,12345");
+    await userEvent.type(field("Preço da cota"), "9,305");
+    expect(field("Provento por cota")).toHaveAccessibleDescription("Use no máximo 4 casas decimais");
+    expect(field("Preço da cota")).toHaveAccessibleDescription("Use no máximo 2 casas decimais");
+    expect(screen.queryByRole("progressbar")).toBeNull();
+
+    await userEvent.clear(field("Provento por cota"));
+    await userEvent.type(field("Provento por cota"), "0");
+    expect(field("Provento por cota")).toHaveAccessibleDescription("Informe um valor maior que zero");
+  });
+
+  it("recusa \"1.100\" como provento em vez de ler mil e cem (FIN-14)", async () => {
+    render(<MagicNumberCalc assets={[]} />);
+    await userEvent.type(field("Provento por cota"), "1.100");
+    await userEvent.type(field("Preço da cota"), "110");
+    expect(field("Provento por cota")).toHaveAccessibleDescription("Use vírgula para decimais (ex.: 1,10)");
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("avisa quando a meta já foi atingida", async () => {

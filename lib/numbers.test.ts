@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AMBIGUOUS_DECIMAL_ERROR, readMoney } from "@/lib/numbers";
+import { AMBIGUOUS_DECIMAL_ERROR, liveMoneyError, readMoney } from "@/lib/numbers";
 import { DIVIDEND_RULE, PRICE_RULE } from "@/lib/validation";
 
 describe("readMoney", () => {
@@ -39,5 +39,21 @@ describe("readMoney", () => {
     expect(readMoney("abc", PRICE_RULE).error).toBe("Valor inválido");
     expect(readMoney("10000,01", DIVIDEND_RULE).error).toMatch(/^O máximo é R\$\s10\.000,00$/);
     expect(readMoney("10000", DIVIDEND_RULE)).toEqual({ value: 10000, error: null });
+  });
+});
+
+describe("liveMoneyError", () => {
+  const live = (text: string) => liveMoneyError(text, readMoney(text, PRICE_RULE));
+
+  it("não reclama do que ainda está sendo digitado nem do campo vazio", () => {
+    expect(live("1,")).toBeUndefined();
+    expect(live("")).toBeUndefined();
+    expect(live("9,30")).toBeUndefined();
+  });
+
+  it("explica casas a mais, o ponto ambíguo e o zero", () => {
+    expect(live("9,305")).toBe("Use no máximo 2 casas decimais");
+    expect(live("1.100")).toBe(AMBIGUOUS_DECIMAL_ERROR);
+    expect(live("0")).toBe("Informe um valor maior que zero");
   });
 });

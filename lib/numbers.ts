@@ -62,3 +62,14 @@ export function readMoney(text: string, { places, max }: MoneyRule): MoneyInput 
   if (Math.round(units) > max) return { value: null, error: `O máximo é ${formatBRL(max / scale)}` };
   return { value: n, error: null };
 }
+
+/**
+ * O erro de um campo em reais de uma conta feita ao vivo, enquanto a pessoa digita:
+ * espera o número depois da vírgula ("1," ainda está pela metade) e explica o zero,
+ * que não serve para a conta.
+ */
+export function liveMoneyError(text: string, read: MoneyInput): string | undefined {
+  if (/[.,]$/.test(text.trim())) return undefined;
+  if (read.error) return read.error;
+  return read.value === 0 ? "Informe um valor maior que zero" : undefined;
+}
