@@ -7,11 +7,15 @@ import { getCurrentUser } from "@/lib/session";
 import { LIMITS, normalizeAsset, validId } from "@/lib/validation";
 import { assetToRow } from "./rows";
 import { SAVED, type SaveResult } from "./save-result";
+import { countWrite } from "./write-limit";
 
 /*
  * Cada ação confere a sessão de novo e valida o que chegou: elas são endpoints
  * públicos, e o navegador pode mandar qualquer coisa. Toda escrita é limitada
  * às linhas da própria pessoa (user_id).
+ *
+ * Cada gravação conta no limite da conta (`WRITE_RATE`, `lib/data/write-limit.ts`),
+ * antes de validar ou travar qualquer coisa: passando dele, a ação devolve "busy".
  *
  * O primeiro argumento é a conta para a qual a tela foi carregada. Ele não dá
  * acesso a nada: só faz a ação recusar quando outra conta entrou em outra aba,
@@ -24,6 +28,8 @@ async function requireUserId(owner: unknown) {
   if (user.id !== owner) throw new Error("Outra conta entrou neste navegador.");
   return user.id;
 }
+
+const BUSY: SaveResult = { ok: false, conflict: "busy" };
 
 function valid<T>(value: T | null | undefined): T {
   if (value === null || value === undefined) throw new Error("Dados inválidos.");
@@ -51,6 +57,7 @@ async function lockAndCountAssets(tx: Tx, userId: string) {
 /** Cadastra o fundo; recusa quando a carteira já tem `LIMITS.assetsPerUser` fundos. */
 export async function addAsset(owner: unknown, asset: unknown): Promise<SaveResult> {
   const userId = await requireUserId(owner);
+  if (!(await countWrite(userId))) return BUSY;
   const row = assetToRow(userId, valid(normalizeAsset(asset)));
   return db.transaction(async (tx) => {
     if ((await lockAndCountAssets(tx, userId)) >= LIMITS.assetsPerUser) return LIMIT_REACHED;
@@ -62,6 +69,7 @@ export async function addAsset(owner: unknown, asset: unknown): Promise<SaveResu
 /** Grava o fundo editado; avisa quando ele não existe mais (excluído em outro aparelho ou aba). */
 export async function updateAsset(owner: unknown, asset: unknown): Promise<SaveResult> {
   const userId = await requireUserId(owner);
+  if (!(await countWrite(userId))) return BUSY;
   const row = assetToRow(userId, valid(normalizeAsset(asset)));
   const updated = await db
     .update(assets)
@@ -80,10 +88,12 @@ export async function updateAsset(owner: unknown, asset: unknown): Promise<SaveR
   return updated.length > 0 ? SAVED : { ok: false, conflict: "not-found" };
 }
 
-/** Apaga o fundo (e, em cascata, o que sobrou da versão anterior: operações e proventos). */
-export async function removeAsset(owner: unknown, id: unknown) {
+/** Apaga o fundo. */
+export async function removeAsset(owner: unknown, id: unknown): Promise<SaveResult> {
   const userId = await requireUserId(owner);
+  if (!(await countWrite(userId))) return BUSY;
   await db.delete(assets).where(and(eq(assets.userId, userId), eq(assets.id, valid(validId(id)))));
+  return SAVED;
 }
 
 /**
@@ -93,6 +103,7 @@ export async function removeAsset(owner: unknown, id: unknown) {
  */
 export async function restoreAsset(owner: unknown, asset: unknown): Promise<SaveResult> {
   const userId = await requireUserId(owner);
+  if (!(await countWrite(userId))) return BUSY;
   const row = assetToRow(userId, valid(normalizeAsset(asset)));
   return db.transaction(async (tx) => {
     const room = (await lockAndCountAssets(tx, userId)) < LIMITS.assetsPerUser;

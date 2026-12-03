@@ -12,7 +12,9 @@ export type SaveConflict =
   /** "Desfazer": já existe outro fundo com o mesmo ticker */
   | "ticker-taken"
   /** a carteira já tem o máximo de fundos (`LIMITS.assetsPerUser`) */
-  | "limit";
+  | "limit"
+  /** gravações demais em pouco tempo (`WRITE_RATE`); a mudança não foi salva */
+  | "busy";
 
 export type SaveResult = { ok: true } | { ok: false; conflict: SaveConflict };
 
@@ -24,6 +26,7 @@ export const SAVE_CONFLICT_MESSAGES: Record<SaveConflict, string> = {
   "ticker-taken":
     "Não deu para desfazer: já existe um fundo com esse ticker na carteira. Recarregue a página para ver o que ficou salvo.",
   limit: `A carteira chegou ao limite de ${LIMITS.assetsPerUser} fundos, e o último fundo não foi salvo. Recarregue a página e exclua um fundo para cadastrar outro.`,
+  busy: "Foram muitas mudanças em pouco tempo, e a última não foi salva. Espere um minuto e recarregue a página para ver o que ficou salvo.",
 };
 
 /** A mensagem para a tela quando o servidor recusou; null quando salvou (ou a ação não informa nada). */

@@ -211,6 +211,8 @@ O app pede uma conta (e-mail e senha, com o [Better Auth](https://www.better-aut
 
 Cada tabela do app tem a chave `(user_id, id)`, e cada Server Action confere a sessão e grava só nas linhas da própria pessoa. Dinheiro fica em centavos. Excluir a conta, em **Conta**, apaga tudo em cascata.
 
+Login e cadastro têm limite de tentativas por IP, e cada conta tem limite de gravações (120 por minuto, `WRITE_RATE`), os dois contados no banco (`rate_limit`) para valer em todas as instâncias da Vercel. Passando do limite de gravações, a mudança não é salva e a tela pede para esperar um minuto.
+
 O app não busca cotações: os valores são sempre o que você investiu, pelas cotas e pelo preço médio que você informa.
 
 ### 🧠 Como funciona
@@ -241,7 +243,6 @@ o `robots.txt` e as URLs absolutas de `og:image` e `twitter:image` usadas nos pr
 ### 🧭 Próximos passos
 
 - [ ] Cotação atual de cada fundo, para mostrar o valor de mercado ao lado do investido.
-- [ ] Apagar as tabelas da versão anterior (operações, proventos e meta papel × tijolo), que o app já não usa.
 - [ ] Recuperação de senha e confirmação de e-mail, com um serviço de e-mail.
 
 ### 📄 Créditos e licença

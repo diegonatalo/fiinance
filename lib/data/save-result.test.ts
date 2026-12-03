@@ -15,6 +15,8 @@ describe("saveConflictMessage", () => {
     );
     expect(saveConflictMessage({ ok: false, conflict: "limit" })).toBe(SAVE_CONFLICT_MESSAGES.limit);
     expect(SAVE_CONFLICT_MESSAGES.limit).toContain("limite de 200 fundos");
+    expect(saveConflictMessage({ ok: false, conflict: "busy" })).toBe(SAVE_CONFLICT_MESSAGES.busy);
+    expect(SAVE_CONFLICT_MESSAGES.busy).toContain("Espere um minuto");
   });
 
   it("ignora um conflito desconhecido", () => {

@@ -7,6 +7,7 @@ import * as schema from "@/lib/db/schema";
 import { ACCOUNT_HEADER, NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from "@/lib/auth-form";
 import { guardAccountRoutes, limitUser } from "@/lib/auth-guard";
 import { SITE_URL } from "@/lib/site";
+import { writeLimitKey } from "@/lib/write-rate";
 
 /**
  * Conta com e-mail e senha. `BETTER_AUTH_SECRET` assina os cookies de sessão.
@@ -40,6 +41,16 @@ export const auth = betterAuth({
     user: {
       create: { before: async (user) => ({ data: limitUser(user, NAME_MAX) }) },
       update: { before: async (user) => ({ data: limitUser(user, NAME_MAX) }) },
+      // o contador de gravações da conta (lib/data/write-limit.ts) não tem chave
+      // estrangeira: sai aqui, junto com ela
+      delete: {
+        after: async (user, ctx) => {
+          await ctx?.context.adapter.deleteMany({
+            model: "rateLimit",
+            where: [{ field: "key", value: writeLimitKey(user.id) }],
+          });
+        },
+      },
     },
   },
   // excluir a conta apaga tudo em cascata (user_id nas tabelas do app)

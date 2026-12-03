@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança nos textos (`AAAA-MM-DD`). */
-const UPDATED_AT = "2026-11-30";
+const UPDATED_AT = "2026-12-03";
 
 const linkClass = "font-medium text-paper underline underline-offset-2";
 
@@ -38,15 +38,12 @@ export const PrivacyPage = () => (
               <p>
                 <strong>Da conta:</strong> seu nome, seu e-mail e a sua senha, guardada só como hash (não dá para lê-la
                 de volta). Para manter você conectado, também as sessões abertas, com o IP e o navegador de cada uma.
+                Para limitar tentativas de login, um contador por endereço IP, que não fica ligado à conta; e, para
+                limitar gravações em excesso, um contador de quantas mudanças a conta enviou no último minuto.
               </p>
               <p>
                 <strong>Da carteira:</strong> os fundos que você cadastra: ticker, tipo, segmento ou perfil de risco,
                 cotas, preço médio, último rendimento e a nota que você dá a cada um.
-              </p>
-              <p>
-                <strong>Da versão anterior do app:</strong> se você usou o FIInance antes da carteira atual, as operações
-                de compra e venda, os proventos e a meta de papel × tijolo que você registrou ainda ficam guardados no
-                banco, sem uso. Eles serão apagados numa próxima atualização e já são apagados junto com a conta.
               </p>
               <p>
                 <strong>Neste navegador:</strong> o cookie de sessão, necessário para entrar, e a sua escolha de tema
@@ -76,8 +73,9 @@ export const PrivacyPage = () => (
           title: "Como apagar",
           content: (
             <p>
-              Em <strong>Conta → Excluir conta</strong>, com a sua senha. A conta e toda a carteira são apagadas do banco
-              na hora e não podem ser recuperadas.
+              Em <strong>Conta → Excluir conta</strong>, com a sua senha. A conta, toda a carteira e o contador de
+              gravações são apagados do banco na hora e não podem ser recuperados. O contador de tentativas por IP não
+              é apagado com a conta.
             </p>
           ),
         },

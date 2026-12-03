@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { allMigrationStatements } from "@/lib/db/migration-files";
 import * as schema from "@/lib/db/schema";
 import { LIMITS } from "@/lib/validation";
+import { writeLimitKey } from "@/lib/write-rate";
 import type { Asset } from "@/types/fii";
 
 /*
@@ -25,6 +26,8 @@ const RACERS = 6;
 
 const shared = vi.hoisted(() => ({ db: null as unknown as object }));
 
+// write-limit.ts é server-only
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/session", () => ({
   getCurrentUser: async () => ({ id: "v", name: "Pessoa", email: "v@exemplo.test" }),
 }));
@@ -85,5 +88,8 @@ describe.skipIf(!url)("teto de fundos com cadastros ao mesmo tempo", () => {
     expect(results.filter((r) => !r.ok && r.conflict === "limit")).toHaveLength(RACERS - 1);
     const { rows } = await setup.query(`SELECT count(*)::int AS total FROM assets WHERE user_id = 'v'`);
     expect(rows[0].total).toBe(LIMITS.assetsPerUser);
+    // o contador de gravações (upsert atômico) somou todos, sem perder nenhum
+    const counter = await setup.query(`SELECT count FROM rate_limit WHERE key = $1`, [writeLimitKey("v")]);
+    expect(counter.rows).toEqual([{ count: RACERS }]);
   });
 });
