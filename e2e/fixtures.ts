@@ -1,4 +1,9 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseEnv } from "node:util";
 import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test";
+import { Client } from "pg";
+import { assertDevDatabase } from "@/lib/dev-database";
 
 export const PASSWORD = "senha-de-teste-123";
 
@@ -31,6 +36,27 @@ export const test = base.extend({
 });
 
 export { expect };
+
+const readLocalEnv = (): Record<string, string | undefined> => {
+  const file = join(process.cwd(), ".env.local");
+  return existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
+};
+
+/**
+ * Acesso direto ao banco do servidor de teste, para montar situações que pela tela
+ * levariam muito tempo. O mesmo banco do `next start`: DATABASE_URL (CI) ou o .env.local.
+ */
+export const withDatabase = async <T>(run: (db: Client) => Promise<T>) => {
+  const env = { ...readLocalEnv(), ...process.env };
+  assertDevDatabase(env, ["DATABASE_URL"]);
+  const db = new Client({ connectionString: env.DATABASE_URL });
+  await db.connect();
+  try {
+    return await run(db);
+  } finally {
+    await db.end();
+  }
+};
 
 /** Espera as mudanças chegarem ao banco (o app marca com `data-saving` o que ainda está salvando). */
 export const saved = (page: Page) => expect(page.locator("[data-saving]")).toHaveCount(0);
