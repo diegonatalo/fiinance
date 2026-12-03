@@ -1,9 +1,8 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { allMigrationStatements } from "@/lib/db/migration-files";
 import * as schema from "@/lib/db/schema";
 import { LIMITS } from "@/lib/validation";
 import type { Asset } from "@/types/fii";
@@ -43,13 +42,6 @@ vi.mock("@/lib/db", () => ({
   ),
 }));
 
-const statements = (file: string) =>
-  readFileSync(path.join(process.cwd(), "drizzle", file), "utf8")
-    .replaceAll('"public".', `"${testSchema}".`)
-    .split("--> statement-breakpoint")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
 const hglg: Asset = {
   id: "hglg-1",
   ticker: "HGLG11",
@@ -70,8 +62,8 @@ describe.skipIf(!url)("ações dos fundos", () => {
     await client.query("BEGIN");
     await client.query(`CREATE SCHEMA "${testSchema}"`);
     await client.query(`SET LOCAL search_path TO "${testSchema}"`);
-    for (const file of ["0000_init.sql", "0001_asset_snapshot.sql"])
-      for (const sql of statements(file)) await client.query(sql);
+    // todas as migrações do journal: o teste acompanha o schema real
+    for (const sql of allMigrationStatements(testSchema)) await client.query(sql);
     await client.query(
       `INSERT INTO "user" (id, name, email) VALUES ('u', 'Pessoa', 'u@exemplo.test'), ('v', 'Outra', 'v@exemplo.test')`,
     );
@@ -171,6 +163,8 @@ describe.skipIf(!url)("ações dos fundos", () => {
 
   /* ---------- Limite de fundos (FIN-05) ---------- */
 
+  // A trava entre transações ao mesmo tempo fica em `actions-lock.test.ts`: aqui a
+  // transação é um savepoint na mesma conexão e só a contagem é testada.
   it("com a carteira cheia, cadastrar e desfazer recusam sem gravar", async () => {
     const actions = await import("@/lib/data/actions");
     // enche a carteira da conta "v" direto no banco
