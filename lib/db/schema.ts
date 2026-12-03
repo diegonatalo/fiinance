@@ -1,9 +1,6 @@
 import {
   bigint,
   boolean,
-  date,
-  doublePrecision,
-  foreignKey,
   index,
   integer,
   pgTable,
@@ -137,58 +134,3 @@ export const assets = pgTable(
     uniqueIndex("assets_user_ticker_idx").on(t.userId, t.ticker),
   ],
 );
-
-/*
- * As tabelas abaixo são da versão anterior (posição calculada pelas operações,
- * proventos recebidos e meta papel × tijolo). Remoção em duas etapas (AGENTS.md):
- * 1. feito: o app não lê nem grava mais nelas; `lib/db/legacy-tables.test.ts`
- *    falha se algum código voltar a usá-las.
- * 2. a fazer, em outro PR: apagar as três daqui e gerar a migração (`pnpm db:generate`).
- * Até lá, os dados antigos de quem usou a versão anterior continuam no banco e
- * saem junto com a conta (a política de privacidade avisa).
- */
-
-/** @deprecated não usada; a posição fica em `assets`. */
-export const transactions = pgTable(
-  "transactions",
-  {
-    userId: owner(),
-    id: text("id").notNull(),
-    assetId: text("asset_id").notNull(),
-    type: text("type").$type<"compra" | "venda">().notNull(),
-    date: date("date", { mode: "string" }).notNull(),
-    shares: integer("shares").notNull(),
-    priceCents: integer("price_cents").notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.userId, t.id] }),
-    foreignKey({ columns: [t.userId, t.assetId], foreignColumns: [assets.userId, assets.id] }).onDelete("cascade"),
-    index("transactions_asset_idx").on(t.userId, t.assetId),
-  ],
-);
-
-/** @deprecated não usada; o último rendimento fica em `assets`. */
-export const payouts = pgTable(
-  "payouts",
-  {
-    userId: owner(),
-    id: text("id").notNull(),
-    assetId: text("asset_id").notNull(),
-    date: date("date", { mode: "string" }).notNull(),
-    shares: integer("shares").notNull(),
-    totalCents: integer("total_cents").notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.userId, t.id] }),
-    foreignKey({ columns: [t.userId, t.assetId], foreignColumns: [assets.userId, assets.id] }).onDelete("cascade"),
-    index("payouts_asset_idx").on(t.userId, t.assetId),
-  ],
-);
-
-/** @deprecated não usada; a meta vem da nota de cada fundo. */
-export const userSettings = pgTable("user_settings", {
-  userId: owner().primaryKey(),
-  paperTarget: doublePrecision("paper_target"),
-});

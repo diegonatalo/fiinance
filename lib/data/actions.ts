@@ -88,7 +88,7 @@ export async function updateAsset(owner: unknown, asset: unknown): Promise<SaveR
   return updated.length > 0 ? SAVED : { ok: false, conflict: "not-found" };
 }
 
-/** Apaga o fundo (e, em cascata, o que sobrou da versão anterior: operações e proventos). */
+/** Apaga o fundo. */
 export async function removeAsset(owner: unknown, id: unknown): Promise<SaveResult> {
   const userId = await requireUserId(owner);
   if (!(await countWrite(userId))) return BUSY;

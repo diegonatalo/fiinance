@@ -5,7 +5,7 @@ import { migrationStatements } from "@/lib/db/migration-files";
 
 /*
  * A migração 0001 calcula a posição de cada fundo a partir das operações da versão
- * anterior. Roda contra um Postgres de verdade (o service do CI), num schema próprio,
+ * anterior, e a 0002 apaga as tabelas dessas operações. Roda contra um Postgres de verdade (o service do CI), num schema próprio,
  * tudo dentro de uma transação desfeita no fim: nada fica no banco. O `SET LOCAL` vale
  * só para a transação; um `SET` comum ficaria na conexão do pooler do Neon e mandaria
  * as consultas do app para o schema do teste. Sem DATABASE_URL, é pulado.
@@ -16,7 +16,7 @@ const schema = `migration_test_${Date.now().toString(36)}`;
 
 const statements = (file: string) => migrationStatements(file, schema);
 
-describe.skipIf(!url)("migração 0001 (posição a partir das operações)", () => {
+describe.skipIf(!url)("migrações 0001 e 0002 (posição a partir das operações, depois sem as tabelas antigas)", () => {
   const db = new Client({ connectionString: url });
 
   beforeAll(async () => {
@@ -106,5 +106,23 @@ describe.skipIf(!url)("migração 0001 (posição a partir das operações)", ()
   it("todo fundo começa com nota 5", async () => {
     const { rows } = await db.query(`SELECT DISTINCT rating FROM assets`);
     expect(rows).toEqual([{ rating: 5 }]);
+  });
+
+  // por último: depende das tabelas antigas, que os testes acima ainda leem
+  it("a migração 0002 apaga as tabelas antigas, com dados, e mantém os fundos (FIN-08)", async () => {
+    for (const sql of statements("0002_drop_legacy_tables.sql")) await db.query(sql);
+    const { rows } = await db.query(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY table_name`,
+      [schema],
+    );
+    expect(rows.map((row) => row.table_name)).toEqual([
+      "account",
+      "assets",
+      "rate_limit",
+      "session",
+      "user",
+      "verification",
+    ]);
+    expect(await asset("hglg")).toMatchObject({ shares: 15, average_price_cents: 11000 });
   });
 });

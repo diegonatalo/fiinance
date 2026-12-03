@@ -46,11 +46,6 @@ export const PrivacyPage = () => (
                 cotas, preço médio, último rendimento e a nota que você dá a cada um.
               </p>
               <p>
-                <strong>Da versão anterior do app:</strong> se você usou o FIInance antes da carteira atual, as operações
-                de compra e venda, os proventos e a meta de papel × tijolo que você registrou ainda ficam guardados no
-                banco, sem uso. Eles serão apagados numa próxima atualização e já são apagados junto com a conta.
-              </p>
-              <p>
                 <strong>Neste navegador:</strong> o cookie de sessão, necessário para entrar, e a sua escolha de tema
                 claro ou escuro. Não usamos outros cookies.
               </p>
