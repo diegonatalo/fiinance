@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { allMigrationStatements } from "@/lib/db/migration-files";
 import * as schema from "@/lib/db/schema";
 import { LIMITS } from "@/lib/validation";
+import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
 import type { Asset } from "@/types/fii";
 
 /*
@@ -25,6 +26,8 @@ const shared = vi.hoisted(() => ({
   savepoint: null as unknown as <T>(run: () => Promise<T>) => Promise<T>,
 }));
 
+// write-limit.ts é server-only
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/session", () => ({
   getCurrentUser: async () => ({ id: shared.userId, name: "Pessoa", email: `${shared.userId}@exemplo.test` }),
 }));
@@ -192,5 +195,51 @@ describe.skipIf(!url)("ações dos fundos", () => {
     // a conta "u" não é afetada pelo limite da outra
     shared.userId = "u";
     expect(await actions.addAsset("u", { ...hglg, id: "u-2", ticker: "XPML11" })).toEqual({ ok: true });
+  });
+
+  /* ---------- Limite de gravações por conta (FIN-05) ---------- */
+
+  const counter = async (userId: string) =>
+    (await client.query(`SELECT count, last_request FROM rate_limit WHERE key = $1`, [writeLimitKey(userId)]))
+      .rows[0] as { count: number; last_request: string } | undefined;
+
+  it("cada gravação conta uma vez na janela, e a janela vencida recomeça do 1", async () => {
+    const { countWrite } = await import("@/lib/data/write-limit");
+    expect(await counter("w")).toBeUndefined();
+    expect(await countWrite("w", 1_000)).toBe(true);
+    expect(await countWrite("w", 2_000)).toBe(true);
+    // a janela começa na primeira gravação e não anda com as seguintes
+    expect(await counter("w")).toEqual({ count: 2, last_request: "1000" });
+    expect(await countWrite("w", 1_000 + WRITE_RATE.windowMs)).toBe(true);
+    expect(await counter("w")).toEqual({ count: 1, last_request: String(1_000 + WRITE_RATE.windowMs) });
+  });
+
+  it("passando do limite, as ações recusam sem gravar, só para a conta que passou", async () => {
+    const actions = await import("@/lib/data/actions");
+    const before = await tickers("u");
+    // os testes anteriores já criaram o contador da conta "u": ele vai para o teto
+    await client.query(`UPDATE rate_limit SET count = $2, last_request = $3 WHERE key = $1`, [
+      writeLimitKey("u"),
+      WRITE_RATE.max,
+      Date.now(),
+    ]);
+    const busy = { ok: false, conflict: "busy" };
+    expect(await actions.addAsset("u", { ...hglg, id: "u-3", ticker: "KNRI11" })).toEqual(busy);
+    expect(await actions.updateAsset("u", { ...hglg, id: "u-2", ticker: "XPML11", rating: 1 })).toEqual(busy);
+    expect(await actions.removeAsset("u", "u-2")).toEqual(busy);
+    expect(await actions.restoreAsset("u", { ...hglg, id: "u-3", ticker: "KNRI11" })).toEqual(busy);
+    expect(await tickers("u")).toEqual(before);
+    // as recusadas também contam
+    expect((await counter("u"))?.count).toBe(WRITE_RATE.max + 4);
+    // a outra conta continua gravando
+    shared.userId = "v";
+    expect(await actions.removeAsset("v", "last")).toEqual({ ok: true });
+    // passada a janela, a conta volta a gravar
+    await client.query(`UPDATE rate_limit SET last_request = $2 WHERE key = $1`, [
+      writeLimitKey("u"),
+      Date.now() - WRITE_RATE.windowMs,
+    ]);
+    shared.userId = "u";
+    expect(await actions.updateAsset("u", { ...hglg, id: "u-2", ticker: "XPML11", rating: 1 })).toEqual({ ok: true });
   });
 });

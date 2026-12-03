@@ -8,8 +8,9 @@ export type NewAsset = Omit<Asset, "id">;
 
 /**
  * Onde cada mudança é gravada (as Server Actions, presas à conta da tela).
- * `updateAsset` e `restoreAsset` devolvem um `SaveResult`: o servidor avisa quando
- * não achou o fundo ou quando o ticker já voltou a ser usado.
+ * Todas devolvem um `SaveResult`: o servidor avisa quando não achou o fundo, quando o
+ * ticker já voltou a ser usado, quando a carteira está cheia ou quando a conta mandou
+ * gravações demais em pouco tempo.
  */
 export type Persistence = {
   addAsset: (asset: Asset) => Promise<unknown>;
