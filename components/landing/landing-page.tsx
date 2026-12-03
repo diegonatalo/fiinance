@@ -5,6 +5,7 @@ import { HeroVisual } from "@/components/landing/hero-visual";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { Screenshot } from "@/components/landing/screenshot";
 import { SiteFooter } from "@/components/site-footer";
+import { InPageLink, SkipLink } from "@/components/skip-link";
 import { cn } from "@/lib/cn";
 import { FAQ, FUND_TYPES, HERO, PHOTO_CREDITS, PHOTOS, SEGMENTS, STEPS } from "@/lib/landing";
 import { SOURCE_URL } from "@/lib/site";
@@ -36,21 +37,16 @@ const STEP_ICONS = [
 /** Página inicial: apresenta o FIInance e leva ao app (`/app`). */
 export const LandingPage = () => (
   <div className="flex min-h-full flex-col overflow-x-clip bg-bg text-fg">
-    <a
-      href="#conteudo"
-      className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2"
-    >
-      Pular para o conteúdo
-    </a>
+    <SkipLink className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2" />
     <LandingHeader />
     <main id="conteudo" className="flex flex-1 flex-col">
       {/* hero */}
-      <section className={cn(WRAP, "flex flex-wrap items-center gap-14 pt-12 pb-20 md:pt-16 md:pb-24")} aria-labelledby="titulo">
+      <section className={cn(WRAP, "flex flex-wrap items-center gap-14 pt-12 pb-20 md:pt-16 md:pb-24")} aria-label="Sua carteira de FIIs em papel e tijolo">
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-7">
           <p className="self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-fg-soft">
             {HERO.kicker}
           </p>
-          <h1 id="titulo" className="text-[clamp(44px,6.4vw,84px)] leading-[0.98] font-semibold tracking-[-0.055em] text-balance">
+          <h1 className="text-[clamp(44px,6.4vw,84px)] leading-[0.98] font-semibold tracking-[-0.055em] text-balance">
             Sua carteira de FIIs em <span className="text-paper">papel</span> e <span className="text-brick">tijolo</span>.
           </h1>
           <p className="max-w-[520px] text-lg leading-relaxed text-fg-soft">{HERO.subtitle}</p>
@@ -58,9 +54,9 @@ export const LandingPage = () => (
             <Link href="/app" className={cn(PILL, "h-13 bg-fg px-6 text-base text-bg")}>
               Abrir o app <ArrowIcon />
             </Link>
-            <a href="#como-funciona" className={cn(PILL, "h-13 border border-line bg-surface px-6 text-base font-medium text-fg")}>
+            <InPageLink href="#como-funciona" className={cn(PILL, "h-13 border border-line bg-surface px-6 text-base font-medium text-fg")}>
               Ver como funciona
-            </a>
+            </InPageLink>
           </div>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted">
             {HERO.perks.map((perk) => (
@@ -94,10 +90,10 @@ export const LandingPage = () => (
       </section>
 
       {/* papel e tijolo */}
-      <section className={cn(WRAP, "flex flex-col gap-10 pt-28")} aria-labelledby="titulo-tipos">
+      <section className={cn(WRAP, "flex flex-col gap-10 pt-28")} aria-label="Cada um com a sua régua">
         <div className="flex max-w-[680px] flex-col gap-3.5">
           <p className={cn(KICKER, "text-muted")}>Dois tipos de fundo</p>
-          <h2 id="titulo-tipos" className={H2}>
+          <h2 className={H2}>
             Cada um com a sua régua.
           </h2>
         </div>
@@ -127,10 +123,10 @@ export const LandingPage = () => (
       </section>
 
       {/* como funciona */}
-      <section id="como-funciona" className={cn(WRAP, "flex scroll-mt-6 flex-col gap-12 py-28")} aria-labelledby="titulo-como">
+      <section id="como-funciona" className={cn(WRAP, "flex scroll-mt-6 flex-col gap-12 py-28")} aria-label="Três passos, nenhuma planilha">
         <div className="flex max-w-[640px] flex-col gap-3.5">
           <p className={cn(KICKER, "text-brick")}>Como funciona</p>
-          <h2 id="titulo-como" className={H2}>
+          <h2 className={H2}>
             Três passos, nenhuma planilha.
           </h2>
         </div>
@@ -160,11 +156,11 @@ export const LandingPage = () => (
       </section>
 
       {/* recursos */}
-      <section id="recursos" className={cn(WRAP, "flex scroll-mt-6 flex-col gap-12 pb-28")} aria-labelledby="titulo-recursos">
+      <section id="recursos" className={cn(WRAP, "flex scroll-mt-6 flex-col gap-12 pb-28")} aria-label="Tudo o que a carteira precisa, num painel só">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="flex max-w-[640px] flex-col gap-3.5">
             <p className={cn(KICKER, "text-paper")}>Recursos</p>
-            <h2 id="titulo-recursos" className={H2}>
+            <h2 className={H2}>
               Tudo o que a carteira precisa, num painel só.
             </h2>
           </div>
@@ -176,9 +172,9 @@ export const LandingPage = () => (
       </section>
 
       {/* o painel */}
-      <section className="border-y border-hairline bg-sunken" aria-labelledby="titulo-painel">
+      <section className="border-y border-hairline bg-sunken" aria-label="Feito para a tela grande e para o bolso">
         <div className={cn(WRAP, "flex flex-col items-center gap-10 py-24")}>
-          <h2 id="titulo-painel" className={cn(H2, "max-w-[720px] text-center text-[clamp(30px,3.6vw,46px)]")}>
+          <h2 className={cn(H2, "max-w-[720px] text-center text-[clamp(30px,3.6vw,46px)]")}>
             Feito para a tela grande e para o bolso.
           </h2>
           <figure className="w-full max-w-[1040px] overflow-hidden rounded-[20px] border border-line bg-surface shadow-[0_40px_80px_-40px_rgba(11,13,16,0.35)]">
@@ -205,10 +201,10 @@ export const LandingPage = () => (
       </section>
 
       {/* perguntas */}
-      <section id="perguntas" className={cn(WRAP, "flex scroll-mt-6 flex-wrap gap-12 py-28")} aria-labelledby="titulo-faq">
+      <section id="perguntas" className={cn(WRAP, "flex scroll-mt-6 flex-wrap gap-12 py-28")} aria-label="Antes de começar">
         <div className="flex flex-[1_1_300px] flex-col gap-3.5">
           <p className={cn(KICKER, "text-muted")}>Perguntas</p>
-          <h2 id="titulo-faq" className={H2}>
+          <h2 className={H2}>
             Antes de começar.
           </h2>
         </div>
@@ -223,12 +219,12 @@ export const LandingPage = () => (
       </section>
 
       {/* chamada final */}
-      <section className={cn(WRAP, "pb-24")} aria-labelledby="titulo-final">
+      <section className={cn(WRAP, "pb-24")} aria-label="Sua carteira inteira, num painel só">
         <div className="relative flex flex-wrap items-center justify-between gap-8 overflow-hidden rounded-[36px] px-[clamp(24px,5vw,56px)] py-[clamp(32px,6vw,64px)] text-white">
           <Image src={PHOTOS.skyline.src} alt="" fill sizes="(min-width: 1200px) 1152px, 100vw" className="object-cover object-[50%_45%]" />
           <div className="absolute inset-0 bg-[#0b0d10]/72" aria-hidden="true" />
           <div className="relative flex max-w-[560px] flex-col gap-3.5">
-            <h2 id="titulo-final" className="text-[clamp(32px,4vw,50px)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">
+            <h2 className="text-[clamp(32px,4vw,50px)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">
               Sua carteira inteira, num painel só.
             </h2>
             <p className="text-[17px] leading-relaxed text-[#c9ced6]">Cadastre os fundos que você já tem e veja o painel na hora.</p>

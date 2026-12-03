@@ -29,9 +29,9 @@ test("não adiciona com o formulário vazio nem com ticker repetido", async ({ p
 
   await addFii(page, "KNRI11", "5", "150,00");
   await page.getByRole("main").getByRole("button", { name: "Novo fundo" }).first().click();
-  await dialog.getByLabel(/^Ticker/).fill("knri11");
-  await dialog.getByLabel(/^Cotas/).fill("1");
-  await dialog.getByLabel(/^Preço médio/).fill("10");
+  await dialog.getByRole("textbox", { name: /^Ticker/ }).fill("knri11");
+  await dialog.getByRole("textbox", { name: /^Cotas/ }).fill("1");
+  await dialog.getByRole("textbox", { name: /^Preço médio/ }).fill("10");
   await dialog.getByRole("button", { name: "Adicionar fundo" }).click();
   await expect(dialog.getByText("Ticker já cadastrado")).toBeVisible();
 });
@@ -40,8 +40,8 @@ test("editar muda a posição e excluir pode ser desfeito", async ({ page }) => 
   await addFii(page, "XPML11", "10", "100,00");
   await page.getByRole("table").getByRole("button", { name: "Editar XPML11" }).click();
   const dialog = page.getByRole("dialog", { name: "Editar fundo" });
-  await dialog.getByLabel(/^Cotas/).fill("20");
-  await dialog.getByLabel(/^Preço médio/).fill("110,00");
+  await dialog.getByRole("textbox", { name: /^Cotas/ }).fill("20");
+  await dialog.getByRole("textbox", { name: /^Preço médio/ }).fill("110,00");
   await dialog.getByRole("button", { name: "Salvar alterações" }).click();
   await saved(page);
   await page.reload();
@@ -82,8 +82,8 @@ test("aplicar a compra simulada atualiza a posição do fundo", async ({ page })
   await saved(page);
   await page.goto("/app/calculadoras");
   const main = page.getByRole("main");
-  await main.getByLabel(/^Cotas compradas/).first().fill("10");
-  await main.getByLabel(/^Preço por cota/).first().fill("12");
+  await main.getByRole("textbox", { name: /^Cotas compradas/ }).first().fill("10");
+  await main.getByRole("textbox", { name: /^Preço por cota/ }).first().fill("12");
   await main.getByRole("button", { name: "Aplicar esta compra ao fundo" }).click();
   await expect(page.getByText("HGLG11: 20 cotas a R$ 11,00")).toBeVisible();
   await saved(page);
@@ -103,7 +103,7 @@ test("editar um fundo excluído em outra aba avisa que não salvou", async ({ pa
   // a primeira aba ainda mostra o fundo e tenta editar
   await page.getByRole("table").getByRole("button", { name: "Editar HGLG11" }).click();
   const dialog = page.getByRole("dialog", { name: "Editar fundo" });
-  await dialog.getByLabel(/^Cotas/).fill("20");
+  await dialog.getByRole("textbox", { name: /^Cotas/ }).fill("20");
   await dialog.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "excluído em outro aparelho ou aba" })).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ArrowsDownUpIcon, CaretRightIcon, PencilSimpleIcon, TrashSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -135,6 +135,7 @@ const FundDetails = ({ row, onEdit, onDelete }: FundDetailsProps) => {
 export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTableProps) => {
   const [sort, setSort] = useState<SortField>("invested");
   const [asc, setAsc] = useState(false);
+  const detailTitleId = useId();
   // celular: o fundo aberto na janela; computador: o fundo no painel ao lado da tabela
   const [openId, setOpenId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -365,11 +366,11 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
 
         {selected && (
           <aside
-            aria-labelledby="detalhe-fundo"
+            aria-labelledby={detailTitleId}
             className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-[20px] border border-line bg-surface p-5"
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 id="detalhe-fundo" className="font-mono text-xl font-semibold">
+              <h2 id={detailTitleId} className="font-mono text-xl font-semibold">
                 {selected.asset.ticker}
               </h2>
               <Button variant="ghost" size="icon" onClick={() => setSelectedId(null)} aria-label="Fechar detalhes">
