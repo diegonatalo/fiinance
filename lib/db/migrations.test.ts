@@ -1,8 +1,7 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { migrationStatements } from "@/lib/db/migration-files";
 
 /*
  * A migração 0001 calcula a posição de cada fundo a partir das operações da versão
@@ -15,12 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 const schema = `migration_test_${Date.now().toString(36)}`;
 
-const statements = (file: string) =>
-  readFileSync(path.join(process.cwd(), "drizzle", file), "utf8")
-    .replaceAll('"public".', `"${schema}".`)
-    .split("--> statement-breakpoint")
-    .map((s) => s.trim())
-    .filter(Boolean);
+const statements = (file: string) => migrationStatements(file, schema);
 
 describe.skipIf(!url)("migração 0001 (posição a partir das operações)", () => {
   const db = new Client({ connectionString: url });
