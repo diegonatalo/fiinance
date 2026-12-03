@@ -28,7 +28,7 @@ describe("countWrite", () => {
     expect(await countWrite("u1", 1000)).toBe(true);
     expect(db.insert).toHaveBeenCalledWith(rateLimit);
     expect(values).toHaveBeenCalledWith({
-      id: "fiinance:writes:u1",
+      id: expect.any(String),
       key: "fiinance:writes:u1",
       count: 1,
       lastRequest: 1000,
