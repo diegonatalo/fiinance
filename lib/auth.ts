@@ -41,7 +41,7 @@ export const auth = betterAuth({
     user: {
       create: { before: async (user) => ({ data: limitUser(user, NAME_MAX) }) },
       update: { before: async (user) => ({ data: limitUser(user, NAME_MAX) }) },
-      // o contador de gravações da conta (lib/data/write-limit.ts) não tem chave
+      // o contador de gravações da conta (lib/account-rate-limit.ts) não tem chave
       // estrangeira: sai aqui, junto com ela
       delete: {
         after: async (user, ctx) => {

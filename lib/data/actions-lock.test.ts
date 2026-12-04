@@ -26,7 +26,7 @@ const RACERS = 6;
 
 const shared = vi.hoisted(() => ({ db: null as unknown as object }));
 
-// write-limit.ts é server-only
+// account-rate-limit.ts é server-only
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/session", () => ({
   getCurrentUser: async () => ({ id: "v", name: "Pessoa", email: "v@exemplo.test" }),

@@ -26,7 +26,7 @@ const shared = vi.hoisted(() => ({
   savepoint: null as unknown as <T>(run: () => Promise<T>) => Promise<T>,
 }));
 
-// write-limit.ts é server-only
+// account-rate-limit.ts é server-only
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/session", () => ({
   getCurrentUser: async () => ({ id: shared.userId, name: "Pessoa", email: `${shared.userId}@exemplo.test` }),
@@ -204,7 +204,8 @@ describe.skipIf(!url)("ações dos fundos", () => {
       .rows[0] as { count: number; last_request: string } | undefined;
 
   it("cada gravação conta uma vez na janela, e a janela vencida recomeça do 1", async () => {
-    const { countWrite } = await import("@/lib/data/write-limit");
+    const { consumeRateLimit } = await import("@/lib/account-rate-limit");
+    const countWrite = (userId: string, now: number) => consumeRateLimit(writeLimitKey(userId), WRITE_RATE, now);
     expect(await counter("w")).toBeUndefined();
     expect(await countWrite("w", 1_000)).toBe(true);
     expect(await countWrite("w", 2_000)).toBe(true);

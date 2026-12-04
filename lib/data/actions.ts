@@ -1,20 +1,21 @@
 "use server";
 
 import { and, count, eq } from "drizzle-orm";
+import { consumeRateLimit } from "@/lib/account-rate-limit";
 import { db } from "@/lib/db";
 import { assets, user } from "@/lib/db/schema";
 import { getCurrentUser } from "@/lib/session";
 import { LIMITS, normalizeAsset, validId } from "@/lib/validation";
+import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
 import { assetToRow } from "./rows";
 import { SAVED, type SaveResult } from "./save-result";
-import { countWrite } from "./write-limit";
 
 /*
  * Cada ação confere a sessão de novo e valida o que chegou: elas são endpoints
  * públicos, e o navegador pode mandar qualquer coisa. Toda escrita é limitada
  * às linhas da própria pessoa (user_id).
  *
- * Cada gravação conta no limite da conta (`WRITE_RATE`, `lib/data/write-limit.ts`),
+ * Cada gravação conta no limite da conta (`WRITE_RATE`, `lib/account-rate-limit.ts`),
  * antes de validar ou travar qualquer coisa: passando dele, a ação devolve "busy".
  *
  * O primeiro argumento é a conta para a qual a tela foi carregada. Ele não dá
@@ -30,6 +31,9 @@ async function requireUserId(owner: unknown) {
 }
 
 const BUSY: SaveResult = { ok: false, conflict: "busy" };
+
+/** Conta uma gravação da conta e diz se ela ainda cabe em `WRITE_RATE`. */
+const countWrite = (userId: string) => consumeRateLimit(writeLimitKey(userId), WRITE_RATE);
 
 function valid<T>(value: T | null | undefined): T {
   if (value === null || value === undefined) throw new Error("Dados inválidos.");
