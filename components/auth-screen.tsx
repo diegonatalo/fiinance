@@ -76,7 +76,7 @@ export const AuthScreen = ({ mode }: { mode: AuthMode }) => {
           <AuthForm mode={mode} onSubmit={(values) => send(mode, values).catch(() => authErrorMessage(null))} />
           <p className="mt-6 text-sm text-muted">
             {copy.switchText}{" "}
-            <Link href={copy.switchHref} className="font-semibold text-paper underline underline-offset-4">
+            <Link href={copy.switchHref} className="font-semibold text-paper-strong underline underline-offset-4">
               {copy.switchLabel}
             </Link>
           </p>

@@ -31,7 +31,7 @@ export const Toast = ({ message, action, onDone }: ToastProps) => {
             onDone();
           }}
           type="button"
-          className="shrink-0 rounded-lg px-2 py-1 font-semibold text-paper hover:bg-paper/10"
+          className="shrink-0 rounded-lg px-2 py-1 font-semibold text-paper-strong hover:bg-paper/10"
         >
           {action.label}
         </button>
