@@ -1,5 +1,6 @@
 import { formatBRL, formatNumber } from "@/lib/format";
-import { LIMITS, normalizeAsset } from "@/lib/validation";
+import { normalizeAsset } from "@/lib/schema";
+import { LIMITS } from "@/lib/validation";
 import type { Asset } from "@/types/fii";
 
 export type AveragePriceResult = {
