@@ -125,7 +125,7 @@ export const LandingPage = () => (
       {/* como funciona */}
       <section id="como-funciona" className={cn(WRAP, "flex scroll-mt-6 flex-col gap-12 py-28")} aria-label="Três passos, nenhuma planilha">
         <div className="flex max-w-[640px] flex-col gap-3.5">
-          <p className={cn(KICKER, "text-brick")}>Como funciona</p>
+          <p className={cn(KICKER, "text-brick-strong")}>Como funciona</p>
           <h2 className={H2}>
             Três passos, nenhuma planilha.
           </h2>
@@ -159,7 +159,7 @@ export const LandingPage = () => (
       <section id="recursos" className={cn(WRAP, "flex scroll-mt-6 flex-col gap-12 pb-28")} aria-label="Tudo o que a carteira precisa, num painel só">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="flex max-w-[640px] flex-col gap-3.5">
-            <p className={cn(KICKER, "text-paper")}>Recursos</p>
+            <p className={cn(KICKER, "text-paper-strong")}>Recursos</p>
             <h2 className={H2}>
               Tudo o que a carteira precisa, num painel só.
             </h2>

@@ -7,7 +7,7 @@ import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 /** Data da última mudança nos textos (`AAAA-MM-DD`). */
 const UPDATED_AT = "2026-12-03";
 
-const linkClass = "font-medium text-paper underline underline-offset-2";
+const linkClass = "font-medium text-paper-strong underline underline-offset-2";
 
 const Shell = ({ children }: { children: React.ReactNode }) => (
   <div className="flex min-h-full flex-col bg-bg text-fg">

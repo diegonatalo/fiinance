@@ -34,15 +34,18 @@ const SidebarSummary = () => {
     { label: "Tijolo", value: assets.filter((a) => a.type === "tijolo").length },
   ];
   return (
-    <dl className="flex flex-col gap-2.5 rounded-2xl bg-sunken p-4 text-[13px] tabular-nums">
+    <div className="flex flex-col gap-2.5 rounded-2xl bg-sunken p-4 text-[13px] tabular-nums">
       <span className="text-xs font-semibold tracking-[0.06em] text-muted uppercase">Carteira</span>
-      {rows.map((r) => (
-        <div key={r.label} className="flex justify-between">
-          <dt className="text-muted">{r.label}</dt>
-          <dd className="font-semibold">{formatNumber(r.value)}</dd>
-        </div>
-      ))}
-    </dl>
+      {/* o título fica fora do <dl>: a lista só pode ter pares dt/dd */}
+      <dl className="flex flex-col gap-2.5">
+        {rows.map((r) => (
+          <div key={r.label} className="flex justify-between">
+            <dt className="text-muted">{r.label}</dt>
+            <dd className="font-semibold">{formatNumber(r.value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 };
 
