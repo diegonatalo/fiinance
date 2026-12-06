@@ -23,7 +23,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm db:migrate` | Aplica as migrações no banco do `.env.local` |
 | `pnpm vercel-build` | Migrações e build, usado pela Vercel |
 
-### 🔑 Variáveis de ambiente
+### Variáveis de ambiente
 
 O modelo está em [`.env.example`](.env.example). Em desenvolvimento, o banco precisa ser de uma branch `dev` do Neon, com o nome terminando em `_dev`: com qualquer outro, o `pnpm dev`, as migrações e o E2E param (`lib/dev-database.ts`).
 
