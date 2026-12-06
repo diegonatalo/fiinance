@@ -9,7 +9,7 @@ Cada fundo guarda a posição que você informa: cotas, preço médio e último 
 | **Meta** | `nota do fundo ÷ soma das notas`. Notas 8, 6 e 6 dão 40%, 30% e 30%. |
 | **Proventos esperados** | `último rendimento × cotas`, somado entre os fundos: o que a carteira deve pagar no mês. |
 | **Yield on cost** | Último rendimento × 12 ÷ preço médio, em cada fundo; na carteira, proventos esperados × 12 ÷ total investido. |
-| **Diversificação** | Donuts pelo valor investido: por tipo, tijolo por segmento e papel por perfil de risco. |
+| **Diversificação** | Pelo valor investido: a fatia de papel e de tijolo no painel e os donuts de tijolo por segmento e de papel por perfil de risco. |
 | **Número mágico** | `⌈preço da cota ÷ último rendimento⌉`: cotas para o provento do mês comprar uma nova. |
 
 > Os valores servem para acompanhamento e não substituem a nota de corretagem nem o informe de

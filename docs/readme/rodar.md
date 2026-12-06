@@ -15,9 +15,13 @@ pnpm dev                     # http://localhost:3000
 | `pnpm build` | Checa os tipos e gera o build de produção em `.next/` |
 | `pnpm start` | Serve o build de produção |
 | `pnpm lint` | Roda o ESLint |
+| `pnpm test` | Roda os testes (Vitest) |
+| `pnpm test:watch` | Roda os testes e reexecuta ao salvar |
+| `pnpm test:coverage` | Roda os testes com relatório de cobertura |
 | `pnpm test:e2e` | Roda os testes de ponta a ponta (Playwright) |
 | `pnpm db:generate` | Gera a migração em `drizzle/` depois de mudar `lib/db/schema.ts` |
 | `pnpm db:migrate` | Aplica as migrações no banco do `.env.local` |
+| `pnpm vercel-build` | Migrações e build, usado pela Vercel |
 
 ### 🔑 Variáveis de ambiente
 
