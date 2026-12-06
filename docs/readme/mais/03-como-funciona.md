@@ -1,4 +1,4 @@
-### 🧠 Como funciona
+### Como funciona
 
 Cada fundo guarda a posição que você informa: cotas, preço médio e último rendimento, além do tipo (tijolo com segmento, papel com perfil de risco) e de uma nota de 1 a 10.
 

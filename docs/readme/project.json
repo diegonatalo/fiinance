@@ -34,6 +34,24 @@
       "color": "7aa7ff"
     }
   ],
+  "highlights": [
+    {
+      "title": "Cada conta só vê a própria carteira",
+      "desc": "Cada tabela tem a chave `(user_id, id)`, e cada Server Action confere a sessão e grava só nas linhas da própria pessoa. Excluir a conta apaga tudo em cascata."
+    },
+    {
+      "title": "Limites contados no banco",
+      "desc": "Tentativas de login por IP e gravações por conta (120 por minuto) são contadas no Postgres, para valer em todas as instâncias da Vercel."
+    },
+    {
+      "title": "Cálculos testados",
+      "desc": "Investido, peso, meta pela nota, proventos, yield on cost, preço médio e número mágico têm testes com Vitest, e o dinheiro fica em centavos no banco."
+    },
+    {
+      "title": "E2E com acessibilidade",
+      "desc": "O Playwright percorre os fluxos inteiros com uma conta nova por teste e passa o axe (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro."
+    }
+  ],
   "features": [
     {
       "title": "Cadastro",
@@ -61,7 +79,7 @@
     },
     {
       "title": "App instalável",
-      "desc": "Instale no computador ou no celular (PWA). No computador, barra lateral e painel de indicadores; no celular, barra de abas e um card por fundo. Tema claro, escuro ou o do sistema."
+      "desc": "PWA para computador e celular: barra lateral e painel no computador, abas e um card por fundo no celular. Tema claro, escuro ou do sistema."
     }
   ],
   "banner": {

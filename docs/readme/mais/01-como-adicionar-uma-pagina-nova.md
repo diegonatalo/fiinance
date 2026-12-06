@@ -1,4 +1,4 @@
-### 🧩 Como adicionar uma página nova
+### Como adicionar uma página nova
 
 1. Crie `components/nome-page.tsx` exportando o componente da tela (com `"use client"` no topo).
 2. Crie `app/app/nome/page.tsx`, importando e renderizando esse componente (com `export const instant = false`, como as outras telas logadas).

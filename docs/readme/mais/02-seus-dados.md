@@ -1,4 +1,4 @@
-### 🔒 Seus dados
+### Seus dados
 
 O app pede uma conta (e-mail e senha, com o [Better Auth](https://www.better-auth.com)). A carteira fica no Postgres, ligada à conta, e aparece igual em qualquer aparelho.
 
