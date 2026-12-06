@@ -3,14 +3,16 @@
 │                 /privacidade, /termos, 404, robots e sitemap;
 │                 o corpo de cada tela fica em components/ (portfolio-page.tsx…)
 ├── types/        tipos do domínio: Asset, AppData, segmentos e perfis de risco
-├── lib/          lógica pura: resumo, metas pela nota, diversificação, donut, calculadoras, validação;
+├── lib/          lógica pura: resumo, metas pela nota, diversificação, donut, calculadoras;
+│                 validation.ts (limites e regras de valor), schema.ts (zod: o que as Server Actions recebem),
+│                 write-rate.ts e account-rate-limit.ts (gravações por minuto de cada conta);
 │                 db/ (schema e conexão), data/ (leituras e Server Actions), auth (Better Auth)
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
-├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme (claro, escuro ou sistema)
-├── e2e/          testes de ponta a ponta (Playwright)
+├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme (claro, escuro ou sistema), use-install-prompt
+├── e2e/          testes de ponta a ponta (Playwright); a11y.spec.ts passa o axe nas telas
 ├── components/   interface (ui/: Button, Card, Modal, Field, Input), marca, providers, telas de conta
 └── proxy.ts      manda para /entrar quem abre o app sem o cookie de sessão
 ```
 
 > [!NOTE]
-> A lógica de negócio fica em `lib/`, em funções puras sem dependência de React. Os componentes só chamam essas funções.
+> A lógica de negócio fica em `lib/`, em funções sem dependência de React. Os componentes só chamam essas funções.

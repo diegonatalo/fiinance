@@ -78,7 +78,7 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 <img src="docs/assets/f-02.svg" alt="Proventos esperados: Último rendimento × cotas de cada fundo, somados, e o yield on cost de cada um e da carteira." width="49%" />
 <br />
 <img src="docs/assets/f-03.svg" alt="Meta pela nota: Dê uma nota de 1 a 10 a cada fundo; ela define a meta, e a carteira mostra quem está acima ou abaixo dela." width="49%" />
-<img src="docs/assets/f-04.svg" alt="Gráficos: Donuts da diversificação por tipo, tijolo por segmento e papel por risco, e o peso de cada fundo." width="49%" />
+<img src="docs/assets/f-04.svg" alt="Gráficos: Fatia de papel e tijolo, donuts de tijolo por segmento e papel por risco, e o peso de cada fundo." width="49%" />
 <br />
 <img src="docs/assets/f-05.svg" alt="Calculadoras: Número mágico e preço médio, já ligados à sua carteira, com opção de aplicar a compra simulada ao fundo." width="49%" />
 <img src="docs/assets/f-06.svg" alt="Conta: E-mail e senha: a carteira fica salva no banco e aparece igual no celular e no computador." width="49%" />
@@ -126,9 +126,13 @@ pnpm dev                     # http://localhost:3000
 | `pnpm build` | Checa os tipos e gera o build de produção em `.next/` |
 | `pnpm start` | Serve o build de produção |
 | `pnpm lint` | Roda o ESLint |
+| `pnpm test` | Roda os testes (Vitest) |
+| `pnpm test:watch` | Roda os testes e reexecuta ao salvar |
+| `pnpm test:coverage` | Roda os testes com relatório de cobertura |
 | `pnpm test:e2e` | Roda os testes de ponta a ponta (Playwright) |
 | `pnpm db:generate` | Gera a migração em `drizzle/` depois de mudar `lib/db/schema.ts` |
 | `pnpm db:migrate` | Aplica as migrações no banco do `.env.local` |
+| `pnpm vercel-build` | Migrações e build, usado pela Vercel |
 
 ### 🔑 Variáveis de ambiente
 
@@ -152,7 +156,7 @@ Usa [Vitest](https://vitest.dev). Os testes cobrem os cálculos da carteira (tot
 
 Para reexecutar ao salvar: `pnpm test:watch`.
 
-Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium, cada um com uma conta nova, e percorrem os fluxos inteiros: cadastro, entrar, sair, senha errada, e-mail repetido, uma conta sem ver a outra, excluir a conta, cadastrar fundos de tijolo e de papel e recarregar, editar, excluir e desfazer, aplicar uma compra simulada abrir todas as páginas sem erros e passar o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro. Eles usam o banco do `.env.local` (a branch `dev` do Neon); no CI, um Postgres descartável.
+Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium, cada um com uma conta nova, e percorrem os fluxos inteiros: cadastro, entrar, sair, senha errada, e-mail repetido, uma conta sem ver a outra, excluir a conta, cadastrar fundos de tijolo e de papel e recarregar, editar, excluir e desfazer, aplicar uma compra simulada, o limite de gravações por minuto, abrir todas as páginas sem erros e passar o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro. Eles usam o banco do `.env.local` (a branch `dev` do Neon); no CI, um Postgres descartável.
 
 ```bash
 pnpm exec playwright install chromium   # só na primeira vez
@@ -178,17 +182,19 @@ SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts
 │                 /privacidade, /termos, 404, robots e sitemap;
 │                 o corpo de cada tela fica em components/ (portfolio-page.tsx…)
 ├── types/        tipos do domínio: Asset, AppData, segmentos e perfis de risco
-├── lib/          lógica pura: resumo, metas pela nota, diversificação, donut, calculadoras, validação;
+├── lib/          lógica pura: resumo, metas pela nota, diversificação, donut, calculadoras;
+│                 validation.ts (limites e regras de valor), schema.ts (zod: o que as Server Actions recebem),
+│                 write-rate.ts e account-rate-limit.ts (gravações por minuto de cada conta);
 │                 db/ (schema e conexão), data/ (leituras e Server Actions), auth (Better Auth)
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
-├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme (claro, escuro ou sistema)
-├── e2e/          testes de ponta a ponta (Playwright)
+├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme (claro, escuro ou sistema), use-install-prompt
+├── e2e/          testes de ponta a ponta (Playwright); a11y.spec.ts passa o axe nas telas
 ├── components/   interface (ui/: Button, Card, Modal, Field, Input), marca, providers, telas de conta
 └── proxy.ts      manda para /entrar quem abre o app sem o cookie de sessão
 ```
 
 > [!NOTE]
-> A lógica de negócio fica em `lib/`, em funções puras sem dependência de React. Os componentes só chamam essas funções.
+> A lógica de negócio fica em `lib/`, em funções sem dependência de React. Os componentes só chamam essas funções.
 
 <br />
 
@@ -200,10 +206,10 @@ SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts
 
 ### 🧩 Como adicionar uma página nova
 
-1. Crie `app/nome/nome-page.tsx` exportando o componente da tela (com `"use client"` no topo).
-2. Crie `app/nome/page.tsx`, importando e renderizando esse componente.
+1. Crie `components/nome-page.tsx` exportando o componente da tela (com `"use client"` no topo).
+2. Crie `app/app/nome/page.tsx`, importando e renderizando esse componente (com `export const instant = false`, como as outras telas logadas).
 3. Inclua o item em `navItems`, no `components/app-shell.tsx`, para aparecer no menu.
-4. Adicione o caminho em `ROUTES`, no `lib/site.ts`, para entrar no `sitemap.xml`.
+4. Só páginas públicas entram no `sitemap.xml`: para isso, adicione o caminho em `ROUTES`, no `lib/site.ts`.
 
 ### 🔒 Seus dados
 
@@ -211,7 +217,7 @@ O app pede uma conta (e-mail e senha, com o [Better Auth](https://www.better-aut
 
 Cada tabela do app tem a chave `(user_id, id)`, e cada Server Action confere a sessão e grava só nas linhas da própria pessoa. Dinheiro fica em centavos. Excluir a conta, em **Conta**, apaga tudo em cascata.
 
-Login e cadastro têm limite de tentativas por IP, e cada conta tem limite de gravações (120 por minuto, `WRITE_RATE`), os dois contados no banco (`rate_limit`) para valer em todas as instâncias da Vercel. Passando do limite de gravações, a mudança não é salva e a tela pede para esperar um minuto.
+Login e cadastro têm limite de tentativas por IP, e cada conta tem limite de gravações (120 por minuto, `WRITE_RATE`), os dois contados no banco (`rate_limit`) para valer em todas as instâncias da Vercel. Passando do limite de gravações, a mudança não é salva e a tela pede para esperar um minuto. A carteira aceita até 200 fundos (`LIMITS.assetsPerUser`).
 
 O app não busca cotações: os valores são sempre o que você investiu, pelas cotas e pelo preço médio que você informa.
 
@@ -226,7 +232,7 @@ Cada fundo guarda a posição que você informa: cotas, preço médio e último 
 | **Meta** | `nota do fundo ÷ soma das notas`. Notas 8, 6 e 6 dão 40%, 30% e 30%. |
 | **Proventos esperados** | `último rendimento × cotas`, somado entre os fundos: o que a carteira deve pagar no mês. |
 | **Yield on cost** | Último rendimento × 12 ÷ preço médio, em cada fundo; na carteira, proventos esperados × 12 ÷ total investido. |
-| **Diversificação** | Donuts pelo valor investido: por tipo, tijolo por segmento e papel por perfil de risco. |
+| **Diversificação** | Pelo valor investido: a fatia de papel e de tijolo no painel e os donuts de tijolo por segmento e de papel por perfil de risco. |
 | **Número mágico** | `⌈preço da cota ÷ último rendimento⌉`: cotas para o provento do mês comprar uma nova. |
 
 > Os valores servem para acompanhamento e não substituem a nota de corretagem nem o informe de
@@ -234,7 +240,7 @@ Cada fundo guarda a posição que você informa: cotas, preço médio e último 
 
 ### 🌐 Deploy
 
-O app é publicado na [Vercel](https://vercel.com). O banco é o Postgres do Neon, ligado pela integração da Vercel, que cria a `DATABASE_URL` e a `DATABASE_URL_UNPOOLED`. Falta só o `BETTER_AUTH_SECRET` de produção. O script `vercel-build` aplica as migrações (`drizzle-kit migrate`) antes do `next build`, só na `main`. A landing fica em `/` e o app, que pede login, em `/app` (`/app/carteira`, `/app/proventos`, `/app/calculadoras`, `/app/conta`); os endereços antigos sem `/app` redirecionam com 308 (`lib/redirects.ts`). Atualizar a página em `/app/carteira`
+O app é publicado na [Vercel](https://vercel.com). O banco é o Postgres do Neon, ligado pela integração da Vercel, que cria a `DATABASE_URL` e a `DATABASE_URL_UNPOOLED`. Falta só o `BETTER_AUTH_SECRET` de produção. O script `vercel-build` aplica as migrações (`drizzle-kit migrate`) antes do `next build`, só na `main`. A landing fica em `/` e o app, que pede login, em `/app` (o painel em `/app`, `/app/carteira`, `/app/calculadoras`, `/app/conta`); os endereços antigos sem `/app` redirecionam com 308, e `/proventos` e `/app/proventos` vão para o painel (`lib/redirects.ts`). Atualizar a página em `/app/carteira`
 funciona, e um endereço inexistente devolve a 404 do próprio app, com status 404.
 
 Ao mudar de domínio, defina `NEXT_PUBLIC_SITE_URL` no build (ou altere o valor padrão em `lib/site.ts`). É ela que gera o `sitemap.xml`,
