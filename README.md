@@ -167,7 +167,8 @@ SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts
 │                 write-rate.ts e account-rate-limit.ts (gravações por minuto de cada conta);
 │                 db/ (schema e conexão), data/ (leituras e Server Actions), auth (Better Auth)
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
-├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme (claro, escuro ou sistema), use-install-prompt
+├── hooks/        use-portfolio (estado e salvamento), use-account, use-portfolio-context (a carteira compartilhada entre as telas), use-toast (avisos),
+│                 use-theme (claro, escuro ou sistema), use-install-prompt
 ├── e2e/          testes de ponta a ponta (Playwright); a11y.spec.ts passa o axe nas telas
 ├── components/   interface (ui/: Button, Card, Modal, Field, Input), marca, providers, telas de conta
 └── proxy.ts      manda para /entrar quem abre o app sem o cookie de sessão
@@ -197,7 +198,7 @@ O app não busca cotações: os valores são sempre o que você investiu, pelas 
 
 ## Deploy
 
-O app é publicado na [Vercel](https://vercel.com). O banco é o Postgres do Neon, ligado pela integração da Vercel, que cria a `DATABASE_URL` e a `DATABASE_URL_UNPOOLED`. Falta só o `BETTER_AUTH_SECRET` de produção. O script `vercel-build` aplica as migrações (`drizzle-kit migrate`) antes do `next build`, só na `main`. A landing fica em `/` e o app, que pede login, em `/app` (o painel em `/app`, `/app/carteira`, `/app/calculadoras`, `/app/conta`); os endereços antigos sem `/app` redirecionam com 308, e `/proventos` e `/app/proventos` vão para o painel (`lib/redirects.ts`). Atualizar a página em `/app/carteira`
+O app é publicado na [Vercel](https://vercel.com). O banco é o Postgres do Neon, ligado pela integração da Vercel, que cria a `DATABASE_URL` e a `DATABASE_URL_UNPOOLED`. O `BETTER_AUTH_SECRET`, que assina os cookies de sessão, fica nas variáveis de ambiente de produção. O script `vercel-build` aplica as migrações (`drizzle-kit migrate`) antes do `next build`, só na `main`. A landing fica em `/` e o app, que pede login, em `/app` (o painel em `/app`, `/app/carteira`, `/app/calculadoras`, `/app/conta`); os endereços antigos sem `/app` redirecionam com 308, e `/proventos` e `/app/proventos` vão para o painel (`lib/redirects.ts`). Atualizar a página em `/app/carteira`
 funciona, e um endereço inexistente devolve a 404 do próprio app, com status 404.
 
 Ao mudar de domínio, defina `NEXT_PUBLIC_SITE_URL` no build (ou altere o valor padrão em `lib/site.ts`). É ela que gera o `sitemap.xml`,

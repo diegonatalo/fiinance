@@ -8,7 +8,8 @@
 │                 write-rate.ts e account-rate-limit.ts (gravações por minuto de cada conta);
 │                 db/ (schema e conexão), data/ (leituras e Server Actions), auth (Better Auth)
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
-├── hooks/        use-portfolio (estado e salvamento), use-account, use-theme (claro, escuro ou sistema), use-install-prompt
+├── hooks/        use-portfolio (estado e salvamento), use-account, use-portfolio-context (a carteira compartilhada entre as telas), use-toast (avisos),
+│                 use-theme (claro, escuro ou sistema), use-install-prompt
 ├── e2e/          testes de ponta a ponta (Playwright); a11y.spec.ts passa o axe nas telas
 ├── components/   interface (ui/: Button, Card, Modal, Field, Input), marca, providers, telas de conta
 └── proxy.ts      manda para /entrar quem abre o app sem o cookie de sessão
