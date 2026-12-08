@@ -4,8 +4,9 @@ import { LegalPage } from "@/components/legal-page";
 import { SiteFooter } from "@/components/site-footer";
 import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
-/** Data da última mudança nos textos (`AAAA-MM-DD`). */
-const UPDATED_AT = "2026-12-03";
+/** Data da última mudança em cada texto (`AAAA-MM-DD`). */
+const PRIVACY_UPDATED_AT = "2026-12-08";
+const TERMS_UPDATED_AT = "2026-12-03";
 
 const linkClass = "font-medium text-paper-strong underline underline-offset-2";
 
@@ -28,7 +29,7 @@ export const PrivacyPage = () => (
     <LegalPage
       title="Privacidade"
       summary="O FIInance guarda a sua carteira na sua conta, num banco de dados, para você ver os mesmos números em qualquer aparelho. Nada é vendido nem usado para propaganda."
-      updatedAt={UPDATED_AT}
+      updatedAt={PRIVACY_UPDATED_AT}
       sections={[
         {
           id: "o-que-fica-guardado",
@@ -64,6 +65,11 @@ export const PrivacyPage = () => (
                 <strong>Vercel:</strong> a hospedagem do site e do servidor, que também registra dados técnicos de acesso
                 (como IP e navegador) para entregar as páginas.
               </p>
+              <p>
+                O banco e o servidor que lê e grava ficam em <strong>São Paulo</strong>. Mas a Vercel e o Neon são
+                empresas estrangeiras e <strong>podem tratar dados fora do Brasil</strong>, por exemplo em suporte,
+                manutenção e registros técnicos (transferência internacional, LGPD, art. 33).
+              </p>
               <p>Ninguém mais recebe seus dados. Não usamos estatísticas de visita nem propaganda.</p>
             </>
           ),
@@ -98,7 +104,7 @@ export const TermsPage = () => (
     <LegalPage
       title="Termos de uso"
       summary="As regras para usar o FIInance. Ao usar o app, você concorda com elas."
-      updatedAt={UPDATED_AT}
+      updatedAt={TERMS_UPDATED_AT}
       sections={[
         {
           id: "o-que-e",
