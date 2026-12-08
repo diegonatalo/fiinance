@@ -4,6 +4,9 @@ export const paths = {
   account: "/app/conta",
   signIn: "/entrar",
   signUp: "/cadastro",
+  forgotPassword: "/recuperar-senha",
+  resetPassword: "/redefinir-senha",
+  confirmEmail: "/confirmar-email",
 } as const;
 
 /** Parâmetro com a página para onde voltar depois de entrar. */

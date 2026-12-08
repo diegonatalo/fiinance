@@ -109,21 +109,11 @@ export const AuthForm = ({ mode, onSubmit }: Props) => {
           value: values.password,
           onChange: change("password"),
         }}
-        trailing={
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
-            aria-pressed={showPassword}
-            className="grid size-10 place-items-center rounded-[10px] text-muted hover:bg-raised hover:text-fg"
-          >
-            {showPassword ? <EyeSlashIcon size={20} /> : <EyeIcon size={20} />}
-          </button>
-        }
+        trailing={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
       />
 
       {formError && (
-        <p role="alert" className="rounded-[14px] border border-down/40 bg-down/10 px-4 py-3 text-sm font-medium text-down">
+        <p role="alert" className="rounded-[14px] border border-down/40 bg-surface px-4 py-3 text-sm font-medium text-down">
           {formError}
         </p>
       )}
@@ -138,6 +128,19 @@ export const AuthForm = ({ mode, onSubmit }: Props) => {
     </form>
   );
 };
+
+/** Botão do olho, que mostra e esconde a senha. */
+export const PasswordToggle = ({ shown, onToggle }: { shown: boolean; onToggle: () => void }) => (
+  <button
+    type="button"
+    onClick={onToggle}
+    aria-label={shown ? "Esconder senha" : "Mostrar senha"}
+    aria-pressed={shown}
+    className="grid size-10 place-items-center rounded-[10px] text-muted hover:bg-raised hover:text-fg"
+  >
+    {shown ? <EyeSlashIcon size={20} /> : <EyeIcon size={20} />}
+  </button>
+);
 
 type FieldProps = {
   id: string;
@@ -154,7 +157,7 @@ type FieldProps = {
   trailing?: ReactNode;
 };
 
-const Field = ({ id, label, hint, error, input, trailing }: FieldProps) => {
+export const Field = ({ id, label, hint, error, input, trailing }: FieldProps) => {
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <div className="flex flex-col gap-1.5">

@@ -121,7 +121,7 @@ export const AccountPage = () => {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-[14px] border border-down/40 bg-down/10 px-4 py-3 text-sm font-medium text-down">
+        <p role="alert" className="rounded-[14px] border border-down/40 bg-surface px-4 py-3 text-sm font-medium text-down">
           {error}
         </p>
       )}

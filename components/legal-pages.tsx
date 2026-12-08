@@ -40,7 +40,8 @@ export const PrivacyPage = () => (
                 <strong>Da conta:</strong> seu nome, seu e-mail e a sua senha, guardada só como hash (não dá para lê-la
                 de volta). Para manter você conectado, também as sessões abertas, com o IP e o navegador de cada uma.
                 Para limitar tentativas de login, um contador por endereço IP, que não fica ligado à conta; e, para
-                limitar gravações em excesso, um contador de quantas mudanças a conta enviou no último minuto.
+                limitar gravações em excesso, um contador de quantas mudanças a conta enviou no último minuto. Se
+                você pedir para trocar a senha, um código de uso único, apagado quando é usado ou depois de 1 hora.
               </p>
               <p>
                 <strong>Da carteira:</strong> os fundos que você cadastra: ticker, tipo, segmento ou perfil de risco,
@@ -69,6 +70,12 @@ export const PrivacyPage = () => (
                 O banco e o servidor que lê e grava ficam em <strong>São Paulo</strong>. Mas a Vercel e o Neon são
                 empresas estrangeiras e <strong>podem tratar dados fora do Brasil</strong>, por exemplo em suporte,
                 manutenção e registros técnicos (transferência internacional, LGPD, art. 33).
+              </p>
+              <p>
+                O <strong>Resend</strong>, que entrega os e-mails da conta: o link para confirmar o e-mail e o link
+                para trocar a senha. Ele recebe só o seu <strong>nome e e-mail</strong> e o conteúdo dessas mensagens,
+                e trata esses dados nos <strong>Estados Unidos</strong> (transferência internacional, LGPD, art. 33).
+                O FIInance não manda propaganda nem newsletter.
               </p>
               <p>Ninguém mais recebe seus dados. Não usamos estatísticas de visita nem propaganda.</p>
             </>

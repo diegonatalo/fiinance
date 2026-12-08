@@ -25,7 +25,7 @@
 
 Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 a 10, e veja os proventos esperados, a diversificação e onde aportar para chegar na meta.
 
-**Stack:** Next.js 16 · React 19 · TypeScript 6 · Tailwind CSS 4 · drizzle-orm · better-auth · Phosphor Icons
+**Stack:** Next.js 16 · React 19 · TypeScript 6 · Tailwind CSS 4 · drizzle-orm · better-auth · Resend · Phosphor Icons
 
 ## Destaques
 
@@ -41,7 +41,7 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 - **Meta pela nota.** Dê uma nota de 1 a 10 a cada fundo; ela define a meta, e a carteira mostra quem está acima ou abaixo dela.
 - **Gráficos.** Fatia de papel e tijolo, donuts de tijolo por segmento e papel por risco, e o peso de cada fundo.
 - **Calculadoras.** Número mágico e preço médio, já ligados à sua carteira, com opção de aplicar a compra simulada ao fundo.
-- **Conta.** E-mail e senha: a carteira fica salva no banco e aparece igual no celular e no computador.
+- **Conta.** E-mail e senha, com confirmação e troca de senha por link no e-mail. A carteira fica no banco, igual no celular e no computador.
 - **App instalável.** PWA para computador e celular: barra lateral e painel no computador, abas e um card por fundo no celular. Tema claro, escuro ou do sistema.
 
 ## Demonstração
@@ -117,7 +117,7 @@ pnpm dev                     # http://localhost:3000
 O modelo está em [`.env.example`](.env.example). Em desenvolvimento, o banco precisa ser de uma branch `dev` do Neon, com o nome terminando em `_dev`: com qualquer outro, o `pnpm dev`, as migrações e o E2E param (`lib/dev-database.ts`).
 
 <details>
-<summary>Ver as 5 variáveis</summary>
+<summary>Ver as 6 variáveis</summary>
 
 | Variável | Descrição | Se não for definida |
 |---|---|---|
@@ -125,6 +125,7 @@ O modelo está em [`.env.example`](.env.example). Em desenvolvimento, o banco pr
 | `DATABASE_URL_UNPOOLED` | URL sem pooler, usada pelas migrações. | As migrações usam a `DATABASE_URL`. |
 | `BETTER_AUTH_SECRET` | Segredo que assina os cookies de sessão; um diferente em cada ambiente. | O login não funciona. |
 | `BETTER_AUTH_URL` | Endereço local, sem barra final (só em desenvolvimento e nos testes). | Na Vercel, vale o `SITE_URL`. |
+| `RESEND_API_KEY` | Chave do [Resend](https://resend.com) (permissão "Sending access"), para os e-mails de confirmação e de troca de senha, enviados por `nao-responda@mail.diegonatalo.dev`. | Em desenvolvimento, o e-mail (com o link) aparece no terminal do `pnpm dev`; na Vercel, o cadastro e o "esqueci minha senha" dão erro |
 | `NEXT_PUBLIC_SITE_URL` | URL pública do site, sem barra final. | Usa `https://fiinance1.vercel.app` (valor padrão em `lib/site.ts`). |
 
 </details>
@@ -135,11 +136,17 @@ O modelo está em [`.env.example`](.env.example). Em desenvolvimento, o banco pr
 pnpm test
 ```
 
-Usa [Vitest](https://vitest.dev). Os testes cobrem os cálculos da carteira (total investido, peso, meta pela nota, proventos esperados, yield on cost, preço médio, número mágico), a diversificação e a geometria do donut, a validação do que chega às Server Actions, a conversão para as linhas do banco (centavos), a migração do banco (contra um Postgres de verdade, quando há `DATABASE_URL`), as regras da conta (Better Auth com o adaptador em memória) e a formatação de números.
+Usa [Vitest](https://vitest.dev). Os testes cobrem os cálculos da carteira (total investido, peso, meta pela nota, proventos esperados, yield on cost, preço médio, número mágico), a diversificação e a geometria do donut, a validação do que chega às Server Actions e dos formulários de login, os e-mails da conta, a conversão para as linhas do banco (centavos), a migração do banco (contra um Postgres de verdade, quando há `DATABASE_URL`), as regras da conta (Better Auth com o adaptador em memória) e a formatação de números.
 
 Para reexecutar ao salvar: `pnpm test:watch`.
 
-Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium, cada um com uma conta nova, e percorrem os fluxos inteiros: cadastro, entrar, sair, senha errada, e-mail repetido, uma conta sem ver a outra, excluir a conta, cadastrar fundos de tijolo e de papel e recarregar, editar, excluir e desfazer, aplicar uma compra simulada, o limite de gravações por minuto, abrir todas as páginas sem erros e passar o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro. Eles usam o banco do `.env.local` (a branch `dev` do Neon); no CI, um Postgres descartável.
+Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium com um banco de verdade. Cada teste cria a própria conta e percorre os fluxos inteiros:
+
+- criar conta e confirmar pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, senha errada, e-mail repetido, uma conta sem ver a outra, excluir a conta;
+- cadastrar fundos de tijolo e de papel e recarregar, editar, excluir e desfazer, aplicar uma compra simulada e o limite de gravações por minuto;
+- abrir todas as páginas sem erros e passar o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.
+
+Eles usam o banco do `.env.local` (a branch `dev` do Neon); no CI, um Postgres descartável. Nenhum e-mail de verdade sai dos testes: o servidor grava cada um num arquivo em `.e2e-outbox/`, de onde o teste tira o link.
 
 ```bash
 pnpm exec playwright install chromium   # só na primeira vez
@@ -158,14 +165,15 @@ SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts
 <summary>Ver a árvore de pastas</summary>
 
 ```text
-├── app/          rotas do Next (App Router): landing (/), app (/app/...), /entrar, /cadastro, /api/auth,
-│                 /privacidade, /termos, 404, robots e sitemap;
+├── app/          rotas do Next (App Router): landing (/), app (/app/...), /entrar, /cadastro, /recuperar-senha,
+│                 /redefinir-senha, /confirmar-email, /api/auth, /privacidade, /termos, 404, robots e sitemap;
 │                 o corpo de cada tela fica em components/ (portfolio-page.tsx…)
 ├── types/        tipos do domínio: Asset, AppData, segmentos e perfis de risco
 ├── lib/          lógica pura: resumo, metas pela nota, diversificação, donut, calculadoras;
 │                 validation.ts (limites e regras de valor), schema.ts (zod: o que as Server Actions recebem),
 │                 write-rate.ts e account-rate-limit.ts (gravações por minuto de cada conta);
-│                 db/ (schema e conexão), data/ (leituras e Server Actions), auth (Better Auth)
+│                 db/ (schema e conexão), data/ (leituras e Server Actions), auth (Better Auth),
+│                 account-emails.ts, email.ts e email-templates.ts (confirmação de e-mail e troca de senha pelo Resend)
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
 ├── hooks/        use-portfolio (estado e salvamento), use-account, use-portfolio-context (a carteira compartilhada entre as telas), use-toast (avisos),
 │                 use-theme (claro, escuro ou sistema), use-install-prompt
