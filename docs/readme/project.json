@@ -24,6 +24,7 @@
     {
       "pkg": "better-auth"
     },
+    "Resend",
     "Phosphor Icons"
   ],
   "badges_extra": [
@@ -75,7 +76,7 @@
     },
     {
       "title": "Conta",
-      "desc": "E-mail e senha: a carteira fica salva no banco e aparece igual no celular e no computador."
+      "desc": "E-mail e senha, com confirmação e troca de senha por link no e-mail. A carteira fica no banco, igual no celular e no computador."
     },
     {
       "title": "App instalável",
