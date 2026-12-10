@@ -114,6 +114,28 @@ describe("FiiTable", () => {
   it("busca sem resultado avisa e esconde a tabela", () => {
     setup("all", "XPML");
     expect(screen.getByText(/Nenhum fundo com “XPML” no ticker/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Nenhum fundo encontrado");
+  });
+
+  it("o resultado da busca vai para a região de status, que existe mesmo sem busca", () => {
+    const { rerender } = render(<FiiTable assets={assets} filter="all" query="" onEdit={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    rerender(<FiiTable assets={assets} filter="all" query="11" onEdit={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("3 fundos encontrados");
+    rerender(<FiiTable assets={assets} filter="all" query="knri" onEdit={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("1 fundo encontrado");
+  });
+
+  it("o painel de detalhes recebe o foco ao abrir e o devolve ao ticker ao fechar", async () => {
+    setup();
+    const details = screen.getByRole("button", { name: "Ver detalhes de HGLG11" });
+    expect(details).not.toHaveAttribute("aria-controls");
+    await userEvent.click(details);
+    const panel = screen.getByRole("complementary", { name: "HGLG11" });
+    expect(details).toHaveAttribute("aria-controls", panel.id);
+    expect(within(panel).getByRole("heading", { name: "HGLG11" })).toHaveFocus();
+    await userEvent.click(within(panel).getByRole("button", { name: "Fechar detalhes" }));
+    expect(details).toHaveFocus();
   });
 
   it("no computador, o ticker abre o painel de detalhes ao lado da tabela", async () => {

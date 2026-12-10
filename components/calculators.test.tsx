@@ -27,6 +27,7 @@ describe("AveragePriceCalc", () => {
   it("sem carteira, pede a posição e mostra o novo preço médio caindo", async () => {
     render(<AveragePriceCalc assets={[]} onRecord={vi.fn()} />);
     expect(screen.getByText(/Preencha sua posição atual e a compra/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     await userEvent.type(field("Cotas atuais"), "10");
     await userEvent.type(field("Preço médio atual"), "10");
     await userEvent.type(field("Cotas compradas"), "10");
@@ -34,6 +35,8 @@ describe("AveragePriceCalc", () => {
     expect(screen.getByText(brl(9))).toBeInTheDocument();
     expect(screen.getByText(/▼ cai/)).toBeInTheDocument();
     expect(screen.getByText("20")).toBeInTheDocument();
+    // o resumo vai para a região de status, que já estava na tela antes do resultado
+    expect(screen.getByRole("status")).toHaveTextContent(`Novo preço médio: ${brl(9)}, cai ${brl(1)}.`);
     // posição digitada não é um fundo da carteira: não dá para registrar
     expect(screen.queryByRole("button", { name: /Aplicar esta compra/ })).toBeNull();
   });
@@ -117,7 +120,9 @@ describe("MagicNumberCalc", () => {
     await userEvent.type(field("Provento por cota"), "1");
     await userEvent.type(field("Preço da cota"), "10");
     await userEvent.type(field("Cotas que você já possui"), "15");
-    expect(screen.getByText(/Meta atingida/)).toBeInTheDocument();
+    expect(screen.getByText(/Meta atingida:/)).toBeInTheDocument();
+    // o resultado também vai para a região de status, lida pelo leitor de tela
+    expect(screen.getByRole("status")).toHaveTextContent("Número mágico: 10 cotas. Meta atingida.");
   });
 
   it("com um fundo, usa o último rendimento e as cotas da carteira", async () => {

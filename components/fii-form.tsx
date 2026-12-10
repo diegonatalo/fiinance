@@ -113,8 +113,12 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="grid gap-4" noValidate>
+      {/* para quem enxerga o asterisco; o leitor de tela ouve "obrigatório" em cada campo (aria-required) */}
+      <p aria-hidden="true" className="text-[13px] text-muted">
+        Campos com <span className="text-down">*</span> são obrigatórios.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Ticker" error={errors.ticker}>
+        <Field label="Ticker" error={errors.ticker} required>
           <Input
             value={ticker}
             onChange={(e) => setTicker(e.target.value)}
@@ -163,7 +167,7 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
           </Select>
         </Field>
       ) : (
-        <Field label="Perfil de risco" error={errors.risk}>
+        <Field label="Perfil de risco" error={errors.risk} required>
           <Select value={risk} onChange={(e) => setRisk(e.target.value as RiskProfile)} error={!!errors.risk}>
             {risk === "" && (
               <option value="" disabled>
@@ -180,7 +184,7 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Cotas" error={errors.shares}>
+        <Field label="Cotas" error={errors.shares} required>
           <Input
             inputMode="numeric"
             value={shares}
@@ -190,7 +194,7 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
           />
         </Field>
 
-        <Field label="Preço médio (R$)" error={errors.averagePrice}>
+        <Field label="Preço médio (R$)" error={errors.averagePrice} required>
           <Input
             inputMode="decimal"
             value={price}

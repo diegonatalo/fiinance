@@ -45,6 +45,13 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
   const lowered = result ? result.variation <= 0 : false;
   // só um fundo da carteira recebe a compra; `applyBuy` confere cotas inteiras e limites antes de enviar
   const buy = asset && result ? applyBuy(asset, qty, price) : null;
+  // resumo lido pelo leitor de tela enquanto se digita (a região fica sempre montada)
+  const announcement = result
+    ? [
+        `Novo preço médio: ${formatBRL(result.newAveragePrice)}, ${lowered ? "cai" : "sobe"} ${formatBRL(Math.abs(result.variation))}.`,
+        buy && !buy.ok ? `${buy.error} Não dá para aplicar esta compra ao fundo.` : "",
+      ].join(" ").trim()
+    : "";
 
   return (
     <Card className={cn("flex flex-col gap-[22px]", className)}>
@@ -84,6 +91,9 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
         </Field>
       </div>
 
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       <div className="flex flex-col gap-[18px] rounded-2xl border border-line bg-bg p-5 tabular-nums md:p-6">
         {!result ? (
           <p className="py-6 text-center text-sm text-muted">
@@ -132,7 +142,7 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
               </Button>
             )}
             {buy && !buy.ok && (
-              <p role="status" className="text-sm text-down">
+              <p className="text-sm text-down">
                 {buy.error} Não dá para aplicar esta compra ao fundo.
               </p>
             )}

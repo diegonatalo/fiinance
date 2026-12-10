@@ -37,6 +37,13 @@ export const MagicNumberCalc = ({ assets, className }: MagicNumberCalcProps) => 
       ? calculateMagicNumber(dividendRead.value, priceRead.value, currentShares)
       : null;
 
+  // resumo lido pelo leitor de tela enquanto se digita (a região fica sempre montada)
+  const announcement = !result
+    ? ""
+    : result.reached
+      ? `Número mágico: ${formatNumber(result.magicNumber)} cotas. Meta atingida.`
+      : `Número mágico: ${formatNumber(result.magicNumber)} cotas. Faltam ${formatNumber(result.missing)} cotas.`;
+
   function pick(id: string) {
     setPicked(id);
     setTypedDividend(null);
@@ -81,6 +88,9 @@ export const MagicNumberCalc = ({ assets, className }: MagicNumberCalcProps) => 
         )}
       </div>
 
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       <div className="flex flex-col gap-[18px] rounded-2xl border border-line bg-bg p-5 tabular-nums md:p-6">
         {!result ? (
           <p className="py-6 text-center text-sm text-muted">Preencha o provento e o preço da cota para ver o resultado.</p>

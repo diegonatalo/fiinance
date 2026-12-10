@@ -1,6 +1,6 @@
 import { expect, test as anonymous, type Locator, type Page } from "@playwright/test";
-import { expectNoA11yViolations } from "./axe";
-import { addFii, saved, test } from "./fixtures";
+import { expectNoA11yViolations, expectNoHorizontalScroll } from "./axe";
+import { PASSWORD, addFii, saved, test, uniqueEmail } from "./fixtures";
 
 type Scheme = "light" | "dark";
 type Screen = { path: string; ready: (page: Page) => Locator };
@@ -62,3 +62,120 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+/** O elemento com o foco aparece na tela, e não atrás da barra de baixo (WCAG 2.4.11). */
+const expectFocusNotCovered = async (page: Page) => {
+  const covered = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return !hit || !(el === hit || el.contains(hit) || hit.contains(el));
+  });
+  expect(covered, "o foco ficou coberto").toBe(false);
+};
+
+anonymous.describe("320 px, sem login", () => {
+  anonymous.use({ viewport: { width: 320, height: 640 } });
+  for (const { path, ready } of PUBLIC) {
+    anonymous(`${path} não rola para o lado`, async ({ page }) => {
+      await page.goto(path);
+      await expect(ready(page)).toBeVisible();
+      await expectNoHorizontalScroll(page);
+    });
+  }
+});
+
+test.describe("320 px, logado", () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+  test("telas do app não rolam para o lado", async ({ page }) => {
+    await addFii(page, "HGLG11", "10", "150,50");
+    await saved(page);
+    await expectNoHorizontalScroll(page);
+    for (const { path, ready } of APP) {
+      await page.goto(path);
+      await expect(ready(page)).toBeVisible();
+      await expectNoHorizontalScroll(page);
+    }
+  });
+});
+
+test("excluir leva o foco ao \"Desfazer\", que espera com o foco, e desfazer devolve o foco ao fundo", async ({ page }) => {
+  await addFii(page, "HGLG11", "10", "150,50");
+  await addFii(page, "MXRF11", "100", "10,00");
+  await saved(page);
+  await page.getByRole("table").getByRole("button", { name: "Excluir MXRF11" }).press("Enter");
+  const undo = page.getByRole("button", { name: "Desfazer" });
+  await expect(undo).toBeFocused();
+  await expect(page.getByRole("status").filter({ hasText: "MXRF11 removido" })).toHaveCount(1);
+  // com o foco nele, o aviso não some (antes sumia em 6 s)
+  await page.waitForTimeout(7_000);
+  await expect(undo).toBeVisible();
+  await undo.press("Enter");
+  await expect(page.getByRole("table").getByRole("button", { name: "Ver detalhes de MXRF11" })).toBeFocused();
+});
+
+test("painel de detalhes recebe o foco e o devolve ao fechar", async ({ page }) => {
+  await addFii(page, "HGLG11", "10", "150,50");
+  const details = page.getByRole("button", { name: "Ver detalhes de HGLG11" });
+  await details.press("Enter");
+  const panel = page.getByRole("complementary", { name: "HGLG11" });
+  await expect(panel.getByRole("heading", { name: "HGLG11" })).toBeFocused();
+  await panel.getByRole("button", { name: "Fechar detalhes" }).press("Enter");
+  await expect(details).toBeFocused();
+});
+
+test.describe("celular", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test("excluir pela janela do fundo leva o foco ao \"Desfazer\"", async ({ page }) => {
+    await addFii(page, "HGLG11", "10", "150,50");
+    await saved(page);
+    await page.getByRole("main").getByRole("button", { name: /HGLG11/ }).click();
+    await page.getByRole("dialog", { name: "HGLG11" }).getByRole("button", { name: "Excluir" }).click();
+    await expect(page.getByRole("button", { name: "Desfazer" })).toBeFocused();
+  });
+});
+
+test.describe("zoom de 200%", () => {
+  test.use({ viewport: { width: 640, height: 360 } });
+  test("a barra de baixo não cobre os campos das calculadoras", async ({ page }) => {
+    await addFii(page, "HGLG11", "10", "150,50");
+    await page.goto("/app/calculadoras");
+    await page.getByRole("combobox", { name: "Fundo" }).first().focus();
+    for (const name of ["Cotas compradas", "Preço por cota"]) {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("textbox", { name })).toBeFocused();
+      await expectFocusNotCovered(page);
+    }
+  });
+});
+
+anonymous("entrar com a senha errada deixa o foco no botão", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByRole("textbox", { name: "E-mail" }).fill("ninguem@exemplo.com");
+  await page.getByLabel("Senha", { exact: true }).fill("senha-errada-123");
+  const submit = page.getByRole("button", { name: "Entrar" });
+  await submit.press("Enter");
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await expect(submit).toBeFocused();
+});
+
+anonymous("cadastro pela tela leva o foco a \"Confira seu e-mail\"", async ({ page }) => {
+  await page.goto("/cadastro");
+  await page.getByRole("textbox", { name: "Nome" }).fill("Ana");
+  await page.getByRole("textbox", { name: "E-mail" }).fill(uniqueEmail());
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Criar conta" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Confira seu e-mail" })).toBeFocused();
+  await expect(page).toHaveTitle(/Confira seu e-mail/);
+});
+
+test("\"Pular para o conteúdo\" no app leva ao conteúdo", async ({ page }) => {
+  await page.goto("/app");
+  await expect(tab("Painel")(page)).toBeVisible();
+  await saved(page);
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Pular para o conteúdo" });
+  await expect(skip).toBeFocused();
+  await skip.press("Enter");
+  await expect(page.locator("main#conteudo")).toBeFocused();
+});

@@ -6,6 +6,8 @@ type FieldContextValue = {
   /** id da mensagem de erro ou da dica, para o `aria-describedby` do campo */
   describedBy?: string;
   invalid: boolean;
+  /** campo obrigatório: vira `aria-required` no campo */
+  required?: boolean;
 };
 
 const FieldContext = createContext<FieldContextValue>({ invalid: false });
@@ -17,10 +19,12 @@ type FieldProps = {
   label: string;
   error?: string;
   hint?: string;
+  /** Mostra o asterisco no rótulo (explicado no formulário) e marca o campo com `aria-required`. */
+  required?: boolean;
   children: ReactNode;
 };
 
-export const Field = ({ label, error, hint, children }: FieldProps) => {
+export const Field = ({ label, error, hint, required, children }: FieldProps) => {
   const id = useId();
   const message = error || hint;
   const messageId = message ? `${id}-${error ? "error" : "hint"}` : undefined;
@@ -30,8 +34,15 @@ export const Field = ({ label, error, hint, children }: FieldProps) => {
   return (
     <div className="grid content-start gap-2">
       <label className="grid gap-2">
-        <span className="text-[13px] text-muted">{label}</span>
-        <FieldContext.Provider value={{ describedBy: messageId, invalid: !!error }}>{children}</FieldContext.Provider>
+        <span className="text-[13px] text-muted">
+          {label}
+          {required && (
+            <span aria-hidden="true" className="text-down">
+              {" "}*
+            </span>
+          )}
+        </span>
+        <FieldContext.Provider value={{ describedBy: messageId, invalid: !!error, required }}>{children}</FieldContext.Provider>
       </label>
       {message && (
         <span id={messageId} className={error ? "text-xs text-down" : "text-xs text-subtle"}>

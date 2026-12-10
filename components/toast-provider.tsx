@@ -1,28 +1,22 @@
-import { useCallback, useState, type ReactNode } from "react";
-import { Toast } from "./toast";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { Toast, type ToastState } from "./toast";
 import { ToastContext, type ToastAction } from "@/hooks/use-toast";
-
-type ToastState = {
-  message: string;
-  action?: ToastAction;
-};
 
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toast, setToast] = useState<ToastState | null>(null);
+  const nextId = useRef(0);
 
   const notify = useCallback((message: string, action?: ToastAction) => {
-    setToast({ message, action });
+    nextId.current += 1;
+    setToast({ id: nextId.current, message, action });
   }, []);
-  const dismiss = useCallback(() => setToast(null), []);
+  // só fecha o aviso que acabou: um "Desfazer" que avisa de novo não apaga o aviso novo
+  const dismiss = useCallback((id: number) => setToast((current) => (current?.id === id ? null : current)), []);
 
   return (
     <ToastContext value={notify}>
       {children}
-      <Toast
-        message={toast?.message ?? null}
-        action={toast?.action}
-        onDone={dismiss}
-      />
+      <Toast toast={toast} onDone={dismiss} />
     </ToastContext>
   );
 };

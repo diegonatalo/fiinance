@@ -159,13 +159,14 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           </div>
         )}
 
-        <main className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] *:min-w-0 sm:px-8 md:px-6 md:pt-8 md:pb-12 lg:px-8">
+        <main id="conteudo" className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] *:min-w-0 sm:px-8 md:px-6 md:pt-8 md:pb-12 lg:px-8">
           {children}
         </main>
       </div>
 
       <nav
         aria-label="Principal"
+        data-bottom-nav
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden"
       >
         <ul className="grid grid-cols-3">
