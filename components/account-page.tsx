@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { SignOutIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, SignOutIcon } from "@phosphor-icons/react";
 import { InstallCard } from "@/components/install-app";
 import { PageHeader } from "@/components/page-header";
 import { ThemePicker } from "@/components/theme-picker";
@@ -10,10 +10,13 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { useAccount } from "@/hooks/use-account";
+import { useAccount, useRenameAccount } from "@/hooks/use-account";
 import { useTheme } from "@/hooks/use-theme";
+import { useToast } from "@/hooks/use-toast";
+import { exportFileName, nameError } from "@/lib/account-data";
 import { authClient } from "@/lib/auth-client";
-import { ACCOUNT_HEADER, deleteErrorMessage } from "@/lib/auth-form";
+import { ACCOUNT_HEADER, NAME_MAX, deleteErrorMessage } from "@/lib/auth-form";
+import { exportMyData } from "@/lib/data/actions";
 import { THEME_COLORS } from "@/lib/site";
 import { THEME_KEY } from "@/lib/storage-keys";
 
@@ -23,8 +26,61 @@ import { THEME_KEY } from "@/lib/storage-keys";
  */
 const leave = () => window.location.assign(new URL("/", window.location.origin));
 
+/** Baixa um JSON pelo navegador, sem passar por outro endereço. */
+const download = (name: string, data: unknown) => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
+/** Corrigir o nome da conta (LGPD, art. 18, III). */
+const NameForm = () => {
+  const account = useAccount();
+  const rename = useRenameAccount();
+  const notify = useToast();
+  const [name, setName] = useState(account.name);
+  const [error, setError] = useState<string | undefined>();
+  const [saving, setSaving] = useState(false);
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    const problem = nameError(name);
+    setError(problem);
+    if (problem) return;
+    const clean = name.trim();
+    setSaving(true);
+    const result = await authClient.updateUser({ name: clean }).catch(() => ({ error: true }));
+    setSaving(false);
+    if (result.error) {
+      setError("Não foi possível salvar o nome. Tente de novo.");
+      return;
+    }
+    setName(clean);
+    rename(clean);
+    notify("Nome salvo");
+  };
+
+  return (
+    <form onSubmit={save} noValidate className="flex flex-col gap-3">
+      <Field label="Seu nome" error={error}>
+        <Input value={name} maxLength={NAME_MAX} autoComplete="name" onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <div>
+        <Button type="submit" variant="outline" disabled={saving || name.trim() === account.name} className="max-sm:w-full">
+          Salvar nome
+        </Button>
+      </div>
+      <p className="text-sm text-muted">Para trocar o e-mail da conta, escreva para o contato da página de Privacidade.</p>
+    </form>
+  );
+};
+
 export const AccountPage = () => {
   const account = useAccount();
+  const notify = useToast();
   const { choice, setTheme, followSystem } = useTheme(THEME_KEY, THEME_COLORS);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +90,19 @@ export const AccountPage = () => {
   const closeDelete = () => {
     setConfirmDelete(false);
     setPassword("");
+  };
+
+  const downloadData = async () => {
+    setPending(true);
+    setError(null);
+    try {
+      download(exportFileName(new Date()), await exportMyData(account.id));
+      notify("Seus dados foram baixados");
+    } catch {
+      setError("Não foi possível baixar seus dados. Recarregue a página e tente de novo.");
+    } finally {
+      setPending(false);
+    }
   };
 
   const signOut = async () => {
@@ -83,9 +152,24 @@ export const AccountPage = () => {
             <p className="truncate text-sm text-muted">{account.email}</p>
           </div>
         </div>
+        <NameForm />
         <div className="flex flex-wrap gap-2 *:max-sm:w-full">
           <Button variant="outline" onClick={signOut} disabled={pending}>
             <SignOutIcon size={18} aria-hidden="true" /> Sair
+          </Button>
+        </div>
+      </Card>
+
+      <Card className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <CardTitle>Seus dados</CardTitle>
+          <p className="text-sm text-muted">
+            Um arquivo JSON com o nome, o e-mail e toda a carteira, para guardar ou levar a outro serviço.
+          </p>
+        </div>
+        <div>
+          <Button variant="outline" onClick={downloadData} disabled={pending} className="max-sm:w-full">
+            <DownloadSimpleIcon size={18} aria-hidden="true" /> Baixar meus dados
           </Button>
         </div>
       </Card>

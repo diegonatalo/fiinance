@@ -1,10 +1,12 @@
 "use server";
 
 import { and, count, eq } from "drizzle-orm";
+import { accountExport, type AccountExport } from "@/lib/account-data";
 import { consumeRateLimit } from "@/lib/account-rate-limit";
 import { db } from "@/lib/db";
 import { assets, user } from "@/lib/db/schema";
 import { getCurrentUser } from "@/lib/session";
+import { loadPortfolio } from "./queries";
 import { normalizeAsset, validId } from "@/lib/schema";
 import { LIMITS } from "@/lib/validation";
 import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
@@ -24,12 +26,14 @@ import { SAVED, type SaveResult } from "./save-result";
  * em vez de gravar os dados de uma pessoa na conta da outra.
  */
 
-async function requireUserId(owner: unknown) {
+async function requireUser(owner: unknown) {
   const user = await getCurrentUser();
   if (!user) throw new Error("Sessão expirada. Entre de novo.");
   if (user.id !== owner) throw new Error("Outra conta entrou neste navegador.");
-  return user.id;
+  return user;
 }
+
+const requireUserId = async (owner: unknown) => (await requireUser(owner)).id;
 
 const BUSY: SaveResult = { ok: false, conflict: "busy" };
 
@@ -123,4 +127,16 @@ export async function restoreAsset(owner: unknown, asset: unknown): Promise<Save
     if (same) return SAVED;
     return room ? { ok: false, conflict: "ticker-taken" } : LIMIT_REACHED;
   });
+}
+
+/* ---------- Seus dados ---------- */
+
+/**
+ * "Baixar meus dados" (LGPD, art. 18, V): a conta e a carteira como estão no banco, e não
+ * como estão na tela, para o arquivo não perder uma gravação que falhou.
+ */
+export async function exportMyData(owner: unknown): Promise<AccountExport> {
+  const user = await requireUser(owner);
+  const { assets } = await loadPortfolio(user.id);
+  return accountExport(user, assets, new Date());
 }

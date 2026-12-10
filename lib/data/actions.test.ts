@@ -243,4 +243,18 @@ describe.skipIf(!url)("ações dos fundos", () => {
     shared.userId = "u";
     expect(await actions.updateAsset("u", { ...hglg, id: "u-2", ticker: "XPML11", rating: 1 })).toEqual({ ok: true });
   });
+
+  /* ---------- Seus dados ---------- */
+
+  it("baixar meus dados leva a conta e a carteira dela, nada da outra conta", async () => {
+    const actions = await import("@/lib/data/actions");
+    shared.userId = "v";
+    const file = await actions.exportMyData("v");
+    expect(file.app).toBe("fiinance");
+    expect(file.account).toEqual({ name: "Pessoa", email: "v@exemplo.test" });
+    const mine = (await client.query(`SELECT ticker FROM assets WHERE user_id = 'v' ORDER BY ticker`)).rows;
+    expect(file.assets.map((asset) => asset.ticker).sort()).toEqual(mine.map((row) => row.ticker));
+    // a tela de outra conta não baixa nada
+    await expect(actions.exportMyData("u")).rejects.toThrow();
+  });
 });

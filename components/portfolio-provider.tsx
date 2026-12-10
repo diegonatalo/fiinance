@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { AccountContext, type Account } from "@/hooks/use-account";
+import { useCallback, useState, type ReactNode } from "react";
+import { AccountContext, RenameAccountContext, type Account } from "@/hooks/use-account";
 import { usePortfolio, type Persistence } from "@/hooks/use-portfolio";
 import { PortfolioContext } from "@/hooks/use-portfolio-context";
 import * as actions from "@/lib/data/actions";
@@ -23,13 +23,17 @@ type PortfolioProviderProps = {
 
 /** A carteira chega do servidor já carregada; daqui em diante, cada mudança vai para o banco. */
 export const PortfolioProvider = ({ initialData, account: initialAccount, children }: PortfolioProviderProps) => {
-  // congelada junto com a carteira, que também só lê os dados iniciais uma vez
-  const [account] = useState(initialAccount);
+  // congelada junto com a carteira, que também só lê os dados iniciais uma vez; só o nome
+  // muda, quando a pessoa o corrige em Conta
+  const [account, setAccount] = useState(initialAccount);
+  const rename = useCallback((name: string) => setAccount((current) => ({ ...current, name })), []);
   const [persistence] = useState(() => persistenceFor(account.id));
   const portfolio = usePortfolio(initialData, persistence);
   return (
     <AccountContext value={account}>
-      <PortfolioContext value={portfolio}>{children}</PortfolioContext>
+      <RenameAccountContext value={rename}>
+        <PortfolioContext value={portfolio}>{children}</PortfolioContext>
+      </RenameAccountContext>
     </AccountContext>
   );
 };
