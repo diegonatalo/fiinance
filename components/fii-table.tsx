@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowsDownUpIcon, CaretRightIcon, PencilSimpleIcon, TrashSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -8,6 +8,9 @@ import { positionRows, yieldOnCost, type PositionRow } from "@/lib/summary";
 import type { Asset, FiiType } from "@/types/fii";
 
 export type TypeFilter = "all" | FiiType;
+
+/** Atributo do botão de cada fundo (linha da tabela e cartão), para devolver o foco a ele. */
+export const ASSET_FOCUS_ATTR = "data-asset-focus";
 
 type FiiTableProps = {
   assets: Asset[];
@@ -136,6 +139,9 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
   const [sort, setSort] = useState<SortField>("invested");
   const [asc, setAsc] = useState(false);
   const detailTitleId = useId();
+  const detailId = useId();
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
   // celular: o fundo aberto na janela; computador: o fundo no painel ao lado da tabela
   const [openId, setOpenId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -160,6 +166,24 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
   const income = all.reduce((acc, r) => acc + r.income, 0);
   const maxWeight = Math.max(...rows.map((r) => Math.max(r.weight, r.target)), 0);
 
+  // o painel abre depois da tabela inteira: o foco vai ao título dele (e não fica no botão da linha)
+  useEffect(() => {
+    if (selectedId) detailHeading.current?.focus();
+  }, [selectedId]);
+
+  /** Fecha o painel e devolve o foco ao botão do fundo na tabela. */
+  function closeDetails() {
+    const id = selectedId;
+    setSelectedId(null);
+    tableRef.current?.querySelector<HTMLElement>(`[${ASSET_FOCUS_ATTR}="${id}"]`)?.focus();
+  }
+
+  const searchStatus = !search
+    ? ""
+    : rows.length === 0
+      ? "Nenhum fundo encontrado"
+      : `${formatNumber(rows.length)} ${rows.length === 1 ? "fundo encontrado" : "fundos encontrados"}`;
+
   function onSort(field: SortField) {
     if (field === sort) setAsc(!asc);
     else {
@@ -182,6 +206,10 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
 
   return (
     <>
+      {/* sempre montada, para o leitor de tela ler o resultado da busca enquanto se digita */}
+      <p role="status" className="sr-only">
+        {searchStatus}
+      </p>
       {rows.length === 0 && (
         <p className="rounded-[20px] border border-dashed border-line-strong px-4 py-10 text-center text-sm text-muted">
           Nenhum fundo com “{query.trim()}” no ticker.
@@ -195,6 +223,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
             <button
               type="button"
               onClick={() => setOpenId(r.asset.id)}
+              {...{ [ASSET_FOCUS_ATTR]: r.asset.id }}
               className={cn(
                 "flex w-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-left tabular-nums",
                 r.asset.shares === 0 && "opacity-60",
@@ -244,7 +273,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
       {/* Computador: tabela. */}
       <div className="hidden flex-wrap items-start gap-4 md:flex">
       <div className={cn("min-w-0 flex-[999_1_640px] overflow-x-auto rounded-[20px] border border-line bg-surface", rows.length === 0 && "hidden")}>
-        <table className="w-full border-collapse whitespace-nowrap tabular-nums">
+        <table ref={tableRef} className="w-full border-collapse whitespace-nowrap tabular-nums">
           <caption className="sr-only">Fundos da carteira</caption>
           <thead>
             <tr className="bg-sunken text-left font-mono text-[11px] tracking-[0.06em] text-subtle uppercase">
@@ -294,6 +323,8 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
                           onClick={() => setSelectedId(selected?.asset.id === r.asset.id ? null : r.asset.id)}
                           aria-label={`Ver detalhes de ${r.asset.ticker}`}
                           aria-expanded={selected?.asset.id === r.asset.id}
+                          aria-controls={selected?.asset.id === r.asset.id ? detailId : undefined}
+                          {...{ [ASSET_FOCUS_ATTR]: r.asset.id }}
                           className="rounded-sm hover:underline"
                         >
                           {r.asset.ticker}
@@ -366,14 +397,15 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
 
         {selected && (
           <aside
+            id={detailId}
             aria-labelledby={detailTitleId}
             className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-[20px] border border-line bg-surface p-5"
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 id={detailTitleId} className="font-mono text-xl font-semibold">
+              <h2 id={detailTitleId} ref={detailHeading} tabIndex={-1} className="font-mono text-xl font-semibold focus:outline-none">
                 {selected.asset.ticker}
               </h2>
-              <Button variant="ghost" size="icon" onClick={() => setSelectedId(null)} aria-label="Fechar detalhes">
+              <Button variant="ghost" size="icon" onClick={closeDetails} aria-label="Fechar detalhes">
                 <XIcon size={18} />
               </Button>
             </div>

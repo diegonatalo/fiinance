@@ -118,10 +118,13 @@ export const AuthForm = ({ mode, onSubmit }: Props) => {
         </p>
       )}
 
+      {/* durante o envio o botão continua focável (`aria-disabled`, e o `submit` ignora o
+          clique repetido): com `disabled`, o foco cairia no <body> */}
       <button
         type="submit"
-        disabled={!hydrated || pending}
-        className="mt-2 h-13 rounded-[14px] bg-fg text-base font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-60"
+        disabled={!hydrated}
+        aria-disabled={pending || undefined}
+        className="mt-2 h-13 rounded-[14px] bg-fg text-base font-semibold text-bg transition-opacity hover:opacity-90 disabled:opacity-60 aria-disabled:opacity-60"
       >
         {pending ? COPY[mode].pending : COPY[mode].submit}
       </button>
@@ -167,7 +170,7 @@ export const Field = ({ id, label, hint, error, input, trailing }: FieldProps) =
       <div
         className={cn(
           "flex h-12 items-center gap-1 rounded-xl border bg-bg pr-1.5 focus-within:border-paper",
-          error ? "border-down" : "border-line",
+          error ? "border-down" : "border-field",
         )}
       >
         <input

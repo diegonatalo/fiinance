@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import { SkipLink } from "@/components/skip-link";
 import { installCaptureScript } from "@/lib/install";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, THEME_COLORS } from "@/lib/site";
 import { THEME_KEY } from "@/lib/storage-keys";
@@ -59,6 +60,7 @@ export default function RootLayout({
         <Script id="instalar" strategy="beforeInteractive">
           {installCaptureScript()}
         </Script>
+        <SkipLink className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-fg" />
         {children}
       </body>
     </html>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import { FiiForm } from "@/components/fii-form";
-import { FiiTable, type TypeFilter } from "@/components/fii-table";
+import { ASSET_FOCUS_ATTR, FiiTable, type TypeFilter } from "@/components/fii-table";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -14,6 +14,14 @@ import { cn } from "@/lib/cn";
 import { formatBRL, formatNumber } from "@/lib/format";
 import { LIMITS } from "@/lib/validation";
 import type { Asset } from "@/types/fii";
+
+const isRendered = (el: HTMLElement) => (typeof el.checkVisibility === "function" ? el.checkVisibility() : true);
+
+/** Foca o botão visível do fundo (tabela no computador, cartão no celular); sem ele, o primeiro fundo. */
+const focusAsset = (id: string) => {
+  const buttons = Array.from(document.querySelectorAll<HTMLElement>(`[${ASSET_FOCUS_ATTR}]`)).filter(isRendered);
+  (buttons.find((b) => b.getAttribute(ASSET_FOCUS_ATTR) === id) ?? buttons[0])?.focus();
+};
 
 const FILTERS: { value: TypeFilter; label: string }[] = [
   { value: "all", label: "Todos" },
@@ -29,6 +37,15 @@ export const PortfolioPage = () => {
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Asset | null>(null);
+  // o fundo que volta com o "Desfazer": o foco vai para ele assim que a linha reaparece
+  const focusAfterRestore = useRef<string | null>(null);
+
+  useEffect(() => {
+    const id = focusAfterRestore.current;
+    if (id === null) return;
+    focusAfterRestore.current = null;
+    focusAsset(id);
+  }, [assets]);
 
   /** Abre o cadastro; com a carteira cheia, avisa em vez de abrir (o servidor recusaria). */
   function startAdding() {
@@ -55,10 +72,18 @@ export const PortfolioPage = () => {
   function handleDelete(asset: Asset) {
     const removed = removeAsset(asset.id);
     if (!removed) return;
+    // o aviso leva o foco ao "Desfazer" (o botão de excluir sumiu com a linha), espera enquanto
+    // tiver foco ou mouse em cima e dura 20 s; ao desfazer, o foco volta para o fundo
     notify(`${asset.ticker} removido`, {
       label: "Desfazer",
       onClick: () => {
-        if (!restoreAsset(removed)) notify(`${asset.ticker} já está na carteira de novo; não deu para desfazer`);
+        if (restoreAsset(removed)) {
+          focusAfterRestore.current = removed.id;
+          return;
+        }
+        notify(`${asset.ticker} já está na carteira de novo; não deu para desfazer`);
+        // a carteira não mudou: o foco vai para o primeiro fundo, e não para o <body>
+        requestAnimationFrame(() => focusAsset(removed.id));
       },
     });
   }
@@ -106,7 +131,7 @@ export const PortfolioPage = () => {
           </div>
         )}
         {assets.length > 0 && (
-          <label className="flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-paper">
+          <label className="flex h-11 items-center gap-2 rounded-xl border border-field bg-surface px-3.5 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-paper">
             <MagnifyingGlassIcon size={16} aria-hidden="true" />
             <span className="sr-only">Buscar fundo</span>
             <input

@@ -148,6 +148,14 @@ describe("FiiForm (novo fundo)", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("marca os campos obrigatórios", () => {
+    setup();
+    expect(field("Ticker")).toBeRequired();
+    expect(field("Cotas")).toBeRequired();
+    expect(field("Preço médio")).toBeRequired();
+    expect(field("Último rendimento")).not.toBeRequired();
+  });
+
   it("o tipo é um grupo com os botões tijolo e papel", () => {
     setup();
     const group = screen.getByRole("group", { name: "Tipo" });

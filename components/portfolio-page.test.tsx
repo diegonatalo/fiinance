@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { ToastProvider } from "@/components/toast-provider";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PortfolioPage } from "@/components/portfolio-page";
@@ -58,5 +60,53 @@ describe("PortfolioPage: limite de fundos", () => {
     await userEvent.click(screen.getAllByRole("button", { name: "Novo fundo" })[0]);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(notify).toHaveBeenCalledWith(expect.stringContaining(`limite de ${LIMITS.assetsPerUser} fundos`));
+  });
+});
+
+/** Carteira com estado de verdade: excluir tira o fundo e o "Desfazer" o devolve. */
+const StatefulPortfolio = ({ initial }: { initial: Asset[] }) => {
+  const [assets, setAssets] = useState(initial);
+  const portfolio = {
+    assets,
+    summary: calculateSummary(assets),
+    saving: false,
+    saveError: null,
+    tickerInUse: () => undefined,
+    addAsset: vi.fn(),
+    updateAsset: vi.fn(),
+    removeAsset: (id: string) => {
+      const asset = assets.find((a) => a.id === id) ?? null;
+      setAssets((prev) => prev.filter((a) => a.id !== id));
+      return asset;
+    },
+    restoreAsset: (asset: Asset) => {
+      setAssets((prev) => [...prev, asset]);
+      return true;
+    },
+  } as unknown as Portfolio;
+  return (
+    <PortfolioContext value={portfolio}>
+      <PortfolioPage />
+    </PortfolioContext>
+  );
+};
+
+describe("PortfolioPage: excluir e desfazer", () => {
+  it("o foco vai ao \"Desfazer\" ao excluir e volta ao fundo ao desfazer", async () => {
+    render(
+      <ToastProvider>
+        <StatefulPortfolio initial={[fund(1), fund(2)]} />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Excluir FUND01" }));
+    expect(screen.queryByRole("button", { name: "Excluir FUND01" })).toBeNull();
+    const undo = screen.getByRole("button", { name: "Desfazer" });
+    expect(undo).toHaveFocus();
+    expect(screen.getAllByRole("status").some((region) => within(region).queryByText("FUND01 removido"))).toBe(true);
+
+    await userEvent.click(undo);
+    expect(screen.getByRole("button", { name: "Excluir FUND01" })).toBeInTheDocument();
+    // jsdom não tem checkVisibility: vale o primeiro botão do fundo (o cartão do celular)
+    expect(document.activeElement).toHaveAttribute("data-asset-focus", "a1");
   });
 });

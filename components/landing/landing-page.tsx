@@ -5,7 +5,7 @@ import { HeroVisual } from "@/components/landing/hero-visual";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { Screenshot } from "@/components/landing/screenshot";
 import { SiteFooter } from "@/components/site-footer";
-import { InPageLink, SkipLink } from "@/components/skip-link";
+import { InPageLink } from "@/components/skip-link";
 import { cn } from "@/lib/cn";
 import { FAQ, FUND_TYPES, HERO, PHOTO_CREDITS, PHOTOS, SEGMENTS, STEPS } from "@/lib/landing";
 import { SOURCE_URL } from "@/lib/site";
@@ -37,7 +37,6 @@ const STEP_ICONS = [
 /** Página inicial: apresenta o FIInance e leva ao app (`/app`). */
 export const LandingPage = () => (
   <div className="flex min-h-full flex-col overflow-x-clip bg-bg text-fg">
-    <SkipLink className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2" />
     <LandingHeader />
     <main id="conteudo" className="flex flex-1 flex-col">
       {/* hero */}
