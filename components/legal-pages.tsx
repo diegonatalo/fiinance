@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança em cada texto (`AAAA-MM-DD`). */
-const PRIVACY_UPDATED_AT = "2026-12-08";
+const PRIVACY_UPDATED_AT = "2026-12-10";
 const TERMS_UPDATED_AT = "2026-12-03";
 
 const linkClass = "font-medium text-paper-strong underline underline-offset-2";
@@ -24,33 +24,96 @@ const Contact = () => (
   </a>
 );
 
+/** Um dado da política: o que é, para quê, a base legal (LGPD, art. 7º) e por quanto tempo fica. */
+const DataItem = ({ name, purpose, basis, keep }: { name: string; purpose: string; basis: string; keep: string }) => (
+  <li>
+    <strong>{name}:</strong> {purpose} Base legal: {basis}. <strong>Por quanto tempo:</strong> {keep}
+  </li>
+);
+
 export const PrivacyPage = () => (
   <Shell>
     <LegalPage
       title="Privacidade"
-      summary="O FIInance guarda a sua carteira na sua conta, num banco de dados, para você ver os mesmos números em qualquer aparelho. Nada é vendido nem usado para propaganda."
+      summary="O FIInance guarda a sua carteira na sua conta, num banco de dados, para você ver os mesmos números em qualquer aparelho. Aqui está o que fica guardado, para quê, por quanto tempo e como apagar. Nada é vendido nem usado para propaganda."
       updatedAt={PRIVACY_UPDATED_AT}
       sections={[
         {
+          id: "responsavel",
+          title: "Quem é o responsável",
+          content: (
+            <p>
+              O FIInance é mantido por Diego Natalo, como projeto pessoal, que é o responsável pelos seus dados
+              (controlador, na LGPD). O contato está no fim desta página.
+            </p>
+          ),
+        },
+        {
           id: "o-que-fica-guardado",
-          title: "O que fica guardado",
+          title: "O que fica guardado e por quanto tempo",
+          content: (
+            <>
+              <ul className="list-disc space-y-2 pl-5">
+                <DataItem
+                  name="Nome, e-mail e senha da conta"
+                  purpose="para você entrar e ver a sua carteira. A senha é guardada só como hash (não dá para lê-la de volta)."
+                  basis="execução de contrato"
+                  keep="até você excluir a conta."
+                />
+                <DataItem
+                  name="Sessões abertas, com o IP e o navegador de cada uma"
+                  purpose="para manter você conectado."
+                  basis="legítimo interesse (segurança)"
+                  keep="até você sair ou até 30 dias sem uso. A sessão vencida é apagada automaticamente."
+                />
+                <DataItem
+                  name="Contagem de tentativas por IP (login, cadastro e e-mails) e de gravações da conta"
+                  purpose="para limitar tentativas e gravações em excesso. A contagem por IP não fica ligada à conta."
+                  basis="legítimo interesse (segurança)"
+                  keep="apagada automaticamente 1 dia depois da última tentativa. A de gravações sai também com a conta."
+                />
+                <DataItem
+                  name="Links para confirmar o e-mail e para trocar a senha"
+                  purpose="para confirmar que o e-mail é seu."
+                  basis="execução de contrato"
+                  keep="vencem em 24 horas (confirmação) ou 1 hora (senha) e são apagados automaticamente depois disso, ou na hora, se você excluir a conta."
+                />
+                <DataItem
+                  name="Cadastro que nunca confirmou o e-mail"
+                  purpose="para você poder confirmar depois."
+                  basis="execução de contrato"
+                  keep="apagado automaticamente depois de 7 dias."
+                />
+                <DataItem
+                  name="A carteira: os fundos que você cadastra (ticker, tipo, segmento ou perfil de risco, cotas, preço médio, último rendimento e a nota que você dá a cada um)"
+                  purpose="para mostrar e calcular a sua carteira."
+                  basis="execução de contrato"
+                  keep="até você apagar o fundo ou excluir a conta."
+                />
+              </ul>
+              <p>Não pedimos CPF, dados da corretora nem dados sensíveis (saúde, religião, opinião política etc.).</p>
+            </>
+          ),
+        },
+        {
+          id: "cookies",
+          title: "Cookies e o que fica no navegador",
           content: (
             <>
               <p>
-                <strong>Da conta:</strong> seu nome, seu e-mail e a sua senha, guardada só como hash (não dá para lê-la
-                de volta). Para manter você conectado, também as sessões abertas, com o IP e o navegador de cada uma.
-                Para limitar tentativas de login, um contador por endereço IP, que não fica ligado à conta; e, para
-                limitar gravações em excesso, um contador de quantas mudanças a conta enviou no último minuto. Se
-                você pedir para trocar a senha, um código de uso único, apagado quando é usado ou depois de 1 hora.
+                Usamos só o cookie necessário para entrar. Não usamos cookies de propaganda, de rastreamento nem de
+                estatística de visitas.
               </p>
-              <p>
-                <strong>Da carteira:</strong> os fundos que você cadastra: ticker, tipo, segmento ou perfil de risco,
-                cotas, preço médio, último rendimento e a nota que você dá a cada um.
-              </p>
-              <p>
-                <strong>Neste navegador:</strong> o cookie de sessão, necessário para entrar, e a sua escolha de tema
-                claro ou escuro. Não usamos outros cookies.
-              </p>
+              <ul className="list-disc space-y-2 pl-5">
+                <li>
+                  <code>better-auth.session_token</code>: mantém você conectado. Dura até você sair ou até 30 dias sem
+                  uso. Os scripts da página não o leem, e ele só vai para este site.
+                </li>
+                <li>
+                  <code>fiinance:theme:v1</code>, no armazenamento do navegador: a sua escolha de tema claro ou escuro.
+                  Fica até você escolher &quot;Sistema&quot; ou limpar o navegador.
+                </li>
+              </ul>
             </>
           ),
         },
@@ -60,24 +123,57 @@ export const PrivacyPage = () => (
           content: (
             <>
               <p>
-                <strong>Neon:</strong> o banco de dados onde ficam a conta e a carteira.
+                <strong>Vercel</strong> (Vercel Inc., Estados Unidos): a hospedagem do site e do servidor. O servidor
+                que lê e grava roda em <strong>São Paulo</strong>. A Vercel registra dados técnicos de cada acesso (IP,
+                navegador e a página pedida) para entregar o site e evitar abusos. Esses registros incluem o endereço
+                dos links dos e-mails: o link de confirmação leva o seu e-mail e o id da conta, codificados no
+                próprio link.
               </p>
               <p>
-                <strong>Vercel:</strong> a hospedagem do site e do servidor, que também registra dados técnicos de acesso
-                (como IP e navegador) para entregar as páginas.
+                <strong>Neon</strong> (Neon Inc., Estados Unidos): o banco de dados onde ficam a conta e a carteira,
+                guardado na região de <strong>São Paulo</strong>. O Neon mantém por pouco tempo um histórico para
+                recuperar o banco em caso de falha.
               </p>
               <p>
-                O banco e o servidor que lê e grava ficam em <strong>São Paulo</strong>. Mas a Vercel e o Neon são
-                empresas estrangeiras e <strong>podem tratar dados fora do Brasil</strong>, por exemplo em suporte,
-                manutenção e registros técnicos (transferência internacional, LGPD, art. 33).
+                <strong>Resend</strong> (Estados Unidos): entrega os e-mails da conta, o link para confirmar o e-mail e
+                o link para trocar a senha. Ele recebe só o seu <strong>nome e e-mail</strong> e o conteúdo dessas
+                mensagens. O FIInance não manda propaganda nem newsletter.
               </p>
               <p>
-                O <strong>Resend</strong>, que entrega os e-mails da conta: o link para confirmar o e-mail e o link
-                para trocar a senha. Ele recebe só o seu <strong>nome e e-mail</strong> e o conteúdo dessas mensagens,
-                e trata esses dados nos <strong>Estados Unidos</strong> (transferência internacional, LGPD, art. 33).
-                O FIInance não manda propaganda nem newsletter.
+                As três empresas ficam nos <strong>Estados Unidos</strong> e podem tratar dados lá, por exemplo em
+                suporte, manutenção e registros técnicos (transferência internacional, LGPD, art. 33).
               </p>
               <p>Ninguém mais recebe seus dados. Não usamos estatísticas de visita nem propaganda.</p>
+            </>
+          ),
+        },
+        {
+          id: "seus-direitos",
+          title: "Seus direitos",
+          content: (
+            <>
+              <p>
+                Pela LGPD (art. 18), você pode confirmar que tratamos seus dados, ver, corrigir, levar ou apagar esses
+                dados. Pelo próprio app, em <strong>Conta</strong>:
+              </p>
+              <ul className="list-disc space-y-2 pl-5">
+                <li>
+                  <strong>ver</strong>: a conta e toda a carteira aparecem no app;
+                </li>
+                <li>
+                  <strong>corrigir o nome</strong>: em &quot;Seu nome&quot;;
+                </li>
+                <li>
+                  <strong>levar</strong>: &quot;Baixar meus dados&quot; gera um arquivo JSON com a conta e a carteira;
+                </li>
+                <li>
+                  <strong>apagar</strong>: &quot;Excluir conta&quot; (veja abaixo).
+                </li>
+              </ul>
+              <p>
+                Para o que o app não faz sozinho, como trocar o e-mail da conta, escreva para <Contact />. Respondemos em
+                até 15 dias.
+              </p>
             </>
           ),
         },
@@ -86,11 +182,17 @@ export const PrivacyPage = () => (
           title: "Como apagar",
           content: (
             <p>
-              Em <strong>Conta → Excluir conta</strong>, com a sua senha. A conta, toda a carteira e o contador de
-              gravações são apagados do banco na hora e não podem ser recuperados. O contador de tentativas por IP não
-              é apagado com a conta.
+              Em <strong>Conta → Excluir conta</strong>, com a sua senha. A conta, as sessões, os links de troca de
+              senha, toda a carteira e o contador de gravações são apagados do banco na hora e não podem ser
+              recuperados. O contador de tentativas por IP não fica ligado à conta e some sozinho em 1 dia. O histórico
+              de recuperação do Neon e o registro de envio do Resend somem sozinhos, no prazo de cada serviço.
             </p>
           ),
+        },
+        {
+          id: "mudancas",
+          title: "Mudanças",
+          content: <p>Quando esta página mudar, a data no topo muda junto.</p>,
         },
         {
           id: "contato",

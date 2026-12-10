@@ -76,7 +76,7 @@
     },
     {
       "title": "Conta",
-      "desc": "E-mail e senha, com confirmação e troca de senha por link no e-mail. A carteira fica no banco, igual no celular e no computador."
+      "desc": "E-mail e senha, com confirmação e troca de senha por link. A carteira fica no banco, igual em qualquer aparelho, e sai inteira num JSON."
     },
     {
       "title": "App instalável",

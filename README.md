@@ -41,7 +41,7 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 - **Meta pela nota.** Dê uma nota de 1 a 10 a cada fundo; ela define a meta, e a carteira mostra quem está acima ou abaixo dela.
 - **Gráficos.** Fatia de papel e tijolo, donuts de tijolo por segmento e papel por risco, e o peso de cada fundo.
 - **Calculadoras.** Número mágico e preço médio, já ligados à sua carteira, com opção de aplicar a compra simulada ao fundo.
-- **Conta.** E-mail e senha, com confirmação e troca de senha por link no e-mail. A carteira fica no banco, igual no celular e no computador.
+- **Conta.** E-mail e senha, com confirmação e troca de senha por link. A carteira fica no banco, igual em qualquer aparelho, e sai inteira num JSON.
 - **App instalável.** PWA para computador e celular: barra lateral e painel no computador, abas e um card por fundo no celular. Tema claro, escuro ou do sistema.
 
 ## Demonstração
@@ -142,7 +142,7 @@ Para reexecutar ao salvar: `pnpm test:watch`.
 
 Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium com um banco de verdade. Cada teste cria a própria conta e percorre os fluxos inteiros:
 
-- criar conta e confirmar pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, senha errada, e-mail repetido, uma conta sem ver a outra, excluir a conta;
+- criar conta e confirmar pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, senha errada, e-mail repetido, uma conta sem ver a outra, corrigir o nome, baixar os dados, excluir a conta;
 - cadastrar fundos de tijolo e de papel e recarregar, editar, excluir e desfazer, aplicar uma compra simulada e o limite de gravações por minuto;
 - abrir todas as páginas sem erros e passar o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.
 
@@ -198,7 +198,9 @@ SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts
 
 O app pede uma conta (e-mail e senha, com o [Better Auth](https://www.better-auth.com)). A carteira fica no Postgres, ligada à conta, e aparece igual em qualquer aparelho.
 
-Cada tabela do app tem a chave `(user_id, id)`, e cada Server Action confere a sessão e grava só nas linhas da própria pessoa. Dinheiro fica em centavos. Excluir a conta, em **Conta**, apaga tudo em cascata.
+Cada tabela do app tem a chave `(user_id, id)`, e cada Server Action confere a sessão e grava só nas linhas da própria pessoa. Dinheiro fica em centavos. Em **Conta**, a pessoa corrige o nome, baixa um JSON com a conta e a carteira (`exportMyData`) e exclui a conta, que apaga tudo em cascata.
+
+O que vence sai do banco sozinho (`lib/auth-cleanup.ts`): depois de um login, no máximo uma vez por hora, o app apaga sessões e links vencidos, contagens de tentativas paradas há 1 dia e cadastros que não confirmaram o e-mail em 7 dias. Os e-mails da conta saem depois da resposta, para "esqueci minha senha" responder no mesmo tempo com ou sem conta.
 
 Login e cadastro têm limite de tentativas por IP, e cada conta tem limite de gravações (120 por minuto, `WRITE_RATE`), os dois contados no banco (`rate_limit`) para valer em todas as instâncias da Vercel. Passando do limite de gravações, a mudança não é salva e a tela pede para esperar um minuto. A carteira aceita até 200 fundos (`LIMITS.assetsPerUser`).
 
