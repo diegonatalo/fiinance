@@ -105,10 +105,15 @@ export const AccountPage = () => {
     }
   };
 
-  const signOut = async () => {
+  /**
+   * Sai da conta. `everywhere` encerra antes as sessões dos outros aparelhos (um celular
+   * perdido, um computador emprestado), que saem na hora: a sessão é conferida no banco a cada pedido.
+   */
+  const signOut = async (everywhere = false) => {
     setPending(true);
     setError(null);
-    const { error } = await authClient.signOut().catch(() => ({ error: true }));
+    const others = everywhere ? await authClient.revokeOtherSessions().catch(() => ({ error: true })) : { error: null };
+    const { error } = others.error ? others : await authClient.signOut().catch(() => ({ error: true }));
     if (error) {
       setPending(false);
       setError("Não foi possível sair. Verifique sua conexão e tente de novo.");
@@ -154,8 +159,11 @@ export const AccountPage = () => {
         </div>
         <NameForm />
         <div className="flex flex-wrap gap-2 *:max-sm:w-full">
-          <Button variant="outline" onClick={signOut} disabled={pending}>
+          <Button variant="outline" onClick={() => signOut()} disabled={pending}>
             <SignOutIcon size={18} aria-hidden="true" /> Sair
+          </Button>
+          <Button variant="outline" onClick={() => signOut(true)} disabled={pending}>
+            <SignOutIcon size={18} aria-hidden="true" /> Sair de todos os aparelhos
           </Button>
         </div>
       </Card>
