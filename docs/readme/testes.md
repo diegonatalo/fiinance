@@ -10,7 +10,7 @@ Para reexecutar ao salvar: `pnpm test:watch`.
 
 Os testes de ponta a ponta (Playwright, em `e2e/`) abrem o app no Chromium com um banco de verdade. Cada teste cria a própria conta e percorre os fluxos inteiros:
 
-- criar conta e confirmar pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, senha errada, e-mail repetido, uma conta sem ver a outra, corrigir o nome, baixar os dados, excluir a conta;
+- criar conta e confirmar pelo link do e-mail, entrar sem confirmar, esqueci minha senha, entrar, sair, sair de todos os aparelhos, senha errada, e-mail repetido, uma conta sem ver a outra, corrigir o nome, baixar os dados, excluir a conta;
 - cadastrar fundos de tijolo e de papel e recarregar, editar, excluir e desfazer, aplicar uma compra simulada e o limite de gravações por minuto;
 - abrir todas as páginas sem erros e passar o [axe](https://github.com/dequelabs/axe-core) (WCAG 2.1, níveis A e AA) nas telas principais, nos temas claro e escuro.
 
