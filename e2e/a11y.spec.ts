@@ -139,8 +139,13 @@ test.describe("zoom de 200%", () => {
   test.use({ viewport: { width: 640, height: 360 } });
   test("a barra de baixo não cobre os campos das calculadoras", async ({ page }) => {
     await addFii(page, "HGLG11", "10", "150,50");
+    // Sem esperar a gravação, o goto cancela o POST do fundo e a calculadora abre em
+    // "Outra posição", com "Cotas atuais" entre o "Fundo" e "Cotas compradas".
+    await saved(page);
     await page.goto("/app/calculadoras");
-    await page.getByRole("combobox", { name: "Fundo" }).first().focus();
+    const fund = page.getByRole("combobox", { name: "Fundo" }).first();
+    await expect(fund.locator("option:checked")).toHaveText(/^HGLG11/);
+    await fund.focus();
     for (const name of ["Cotas compradas", "Preço por cota"]) {
       await page.keyboard.press("Tab");
       await expect(page.getByRole("textbox", { name })).toBeFocused();
