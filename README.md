@@ -23,7 +23,7 @@
 
 ## Sobre
 
-Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 a 10, e veja os proventos esperados, a diversificação e onde aportar para chegar na meta.
+Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 a 10, e veja os proventos esperados, a diversificação e quais fundos estão acima ou abaixo da meta que a nota define.
 
 **Stack:** Next.js 16 · React 19 · TypeScript 6 · Tailwind CSS 4 · drizzle-orm · better-auth · Resend · Phosphor Icons
 
@@ -42,7 +42,7 @@ Cadastre seus FIIs com cotas, preço médio, último rendimento e uma nota de 1 
 - **Gráficos.** Fatia de papel e tijolo, donuts de tijolo por segmento e papel por risco, e o peso de cada fundo.
 - **Calculadoras.** Número mágico e preço médio, já ligados à sua carteira, com opção de aplicar a compra simulada ao fundo.
 - **Conta.** E-mail e senha, com confirmação e troca de senha por link. A carteira fica no banco, igual em qualquer aparelho, e sai inteira num JSON.
-- **App instalável.** PWA para computador e celular: barra lateral e painel no computador, abas e um card por fundo no celular. Tema claro, escuro ou do sistema.
+- **App instalável.** Instalável pelo manifesto, sem modo offline. Barra lateral no computador, abas no celular. Tema claro, escuro ou do sistema.
 
 ## Demonstração
 
@@ -166,8 +166,8 @@ SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts
 
 ```text
 ├── app/          rotas do Next (App Router): landing (/), app (/app/...), /entrar, /cadastro, /recuperar-senha,
-│                 /redefinir-senha, /confirmar-email, /api/auth, /privacidade, /termos, 404, robots e sitemap;
-│                 o corpo de cada tela fica em components/ (portfolio-page.tsx…)
+│                 /redefinir-senha, /confirmar-email, /api/auth, /privacidade, /termos, 404, robots, sitemap
+│                 e manifest (instalar o app); o corpo de cada tela fica em components/ (portfolio-page.tsx…)
 ├── types/        tipos do domínio: Asset, AppData, segmentos e perfis de risco
 ├── lib/          lógica pura: resumo, metas pela nota, diversificação, donut, calculadoras;
 │                 validation.ts (limites e regras de valor), schema.ts (zod: o que as Server Actions recebem),
@@ -176,7 +176,8 @@ SCREENSHOTS=1 pnpm test:e2e e2e/screenshots.spec.ts
 │                 account-emails.ts, email.ts e email-templates.ts (confirmação de e-mail e troca de senha pelo Resend)
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
 ├── hooks/        use-portfolio (estado e salvamento), use-account, use-portfolio-context (a carteira compartilhada entre as telas), use-toast (avisos),
-│                 use-theme (claro, escuro ou sistema), use-install-prompt
+│                 use-theme (claro, escuro ou sistema), use-install-prompt (botão de instalar),
+│                 use-search-params (o token dos links dos e-mails)
 ├── e2e/          testes de ponta a ponta (Playwright); a11y.spec.ts passa o axe nas telas
 ├── components/   interface (ui/: Button, Card, Modal, Field, Input), marca, providers, telas de conta
 └── proxy.ts      manda para /entrar quem abre o app sem o cookie de sessão
@@ -214,10 +215,11 @@ funciona, e um endereço inexistente devolve a 404 do próprio app, com status 4
 Ao mudar de domínio, defina `NEXT_PUBLIC_SITE_URL` no build (ou altere o valor padrão em `lib/site.ts`). É ela que gera o `sitemap.xml`,
 o `robots.txt` e as URLs absolutas de `og:image` e `twitter:image` usadas nos previews de links.
 
+O app pode ser instalado no computador e no celular pelo manifesto (`app/manifest.ts`), que abre direto em `/app`: no Chrome e no Edge aparece um botão de instalar no cabeçalho, e em **Conta** há as instruções para o Safari do iPhone. Não há service worker, então o app instalado precisa de internet para abrir.
+
 ## Próximos passos
 
 - [ ] Cotação atual de cada fundo, para mostrar o valor de mercado ao lado do investido.
-- [ ] Recuperação de senha e confirmação de e-mail, com um serviço de e-mail.
 
 ## Créditos e licença
 
