@@ -80,7 +80,7 @@
     },
     {
       "title": "App instalável",
-      "desc": "PWA para computador e celular: barra lateral e painel no computador, abas e um card por fundo no celular. Tema claro, escuro ou do sistema."
+      "desc": "Instalável pelo manifesto, sem modo offline. Barra lateral no computador, abas no celular. Tema claro, escuro ou do sistema."
     }
   ],
   "banner": {

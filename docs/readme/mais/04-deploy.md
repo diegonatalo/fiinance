@@ -5,3 +5,5 @@ funciona, e um endereço inexistente devolve a 404 do próprio app, com status 4
 
 Ao mudar de domínio, defina `NEXT_PUBLIC_SITE_URL` no build (ou altere o valor padrão em `lib/site.ts`). É ela que gera o `sitemap.xml`,
 o `robots.txt` e as URLs absolutas de `og:image` e `twitter:image` usadas nos previews de links.
+
+O app pode ser instalado no computador e no celular pelo manifesto (`app/manifest.ts`), que abre direto em `/app`: no Chrome e no Edge aparece um botão de instalar no cabeçalho, e em **Conta** há as instruções para o Safari do iPhone. Não há service worker, então o app instalado precisa de internet para abrir.
