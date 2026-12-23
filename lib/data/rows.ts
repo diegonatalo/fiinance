@@ -49,3 +49,10 @@ export const assetToRow = (userId: string, a: Asset) => {
     rating: a.rating,
   };
 };
+
+/** Os dois fundos seriam a mesma linha no banco? */
+export const sameAsset = (a: Asset, b: Asset): boolean => {
+  const row = assetToRow("", a);
+  const other = assetToRow("", b);
+  return (Object.keys(row) as (keyof typeof row)[]).every((key) => row[key] === other[key]);
+};

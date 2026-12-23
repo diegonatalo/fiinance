@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeAsset, validId } from "@/lib/schema";
+import { normalizeAsset, normalizeSeenAsset, validId } from "@/lib/schema";
 import { LIMITS } from "@/lib/validation";
 
 const asset = {
@@ -78,5 +78,24 @@ describe("normalizeAsset", () => {
     ["nota em texto", { ...asset, rating: "7" }],
   ])("recusa %s", (_, raw) => {
     expect(normalizeAsset(raw)).toBeNull();
+  });
+});
+
+describe("normalizeSeenAsset", () => {
+  const seen = { ...asset, ticker: "MXRF11", segment: null };
+
+  it("aceita o fundo como a tela o leu, inclusive o antigo sem perfil de risco ou sem preço médio", () => {
+    expect(normalizeSeenAsset(seen)).toEqual(seen);
+    expect(normalizeSeenAsset({ ...seen, risk: null, averagePrice: 0 })).toEqual({ ...seen, risk: null, averagePrice: 0 });
+    expect(normalizeSeenAsset({ ...seen, averagePrice: 9.3367 })).toMatchObject({ averagePrice: 9.3367 });
+  });
+
+  it.each([
+    ["nada (uma tela aberta antes desta versão)", undefined],
+    ["sem o segmento", { ...seen, segment: undefined }],
+    ["perfil inexistente", { ...seen, risk: "CDI" }],
+    ["id grande demais", { ...seen, id: "x".repeat(LIMITS.idLength + 1) }],
+  ])("recusa %s", (_, raw) => {
+    expect(normalizeSeenAsset(raw)).toBeNull();
   });
 });

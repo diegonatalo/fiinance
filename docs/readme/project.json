@@ -46,7 +46,7 @@
     },
     {
       "title": "Cálculos testados",
-      "desc": "Investido, peso, meta pela nota, proventos, yield on cost, preço médio e número mágico têm testes com Vitest, e o dinheiro fica em centavos no banco."
+      "desc": "Investido, peso, meta pela nota, proventos, yield on cost, preço médio e número mágico têm testes com Vitest, e o dinheiro fica em números inteiros no banco."
     },
     {
       "title": "E2E com acessibilidade",

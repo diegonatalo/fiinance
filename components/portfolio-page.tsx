@@ -64,7 +64,7 @@ export const PortfolioPage = () => {
 
   function handleUpdate(asset: NewAsset) {
     if (!editing) return;
-    updateAsset(editing.id, asset);
+    updateAsset(editing, asset);
     notify(`${asset.ticker} atualizado`);
     setEditing(null);
   }

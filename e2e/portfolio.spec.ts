@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { addFii, assetRow, expect, saved, test } from "./fixtures";
 
 test("cadastra fundos de tijolo e de papel e eles continuam lá depois de recarregar", async ({ page }) => {
@@ -106,6 +107,47 @@ test("editar um fundo excluído em outra aba avisa que não salvou", async ({ pa
   await dialog.getByRole("textbox", { name: /^Cotas/ }).fill("20");
   await dialog.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "excluído em outro aparelho ou aba" })).toBeVisible();
+});
+
+test("editar um fundo que mudou em outra aba não grava por cima e mostra o valor salvo", async ({ page }) => {
+  await addFii(page, "HGLG11", "10", "150,00");
+  await saved(page);
+  const edit = async (tab: Page, shares: string) => {
+    await tab.getByRole("table").getByRole("button", { name: "Editar HGLG11" }).click();
+    const dialog = tab.getByRole("dialog", { name: "Editar fundo" });
+    await dialog.getByRole("textbox", { name: /^Cotas/ }).fill(shares);
+    await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+    await saved(tab);
+  };
+  const other = await page.context().newPage();
+  await other.goto("/app/carteira");
+  await edit(other, "60");
+
+  // a primeira aba ainda mostra 10 cotas
+  await edit(page, "12");
+  const alert = page.getByRole("alert").filter({ hasText: "HGLG11 mudou em outro aparelho ou aba" });
+  await expect(alert).toContainText("Cotas: você informou 12; está salvo 60.");
+  await expect(assetRow(page, "HGLG11")).toContainText("R$ 9.000,00");
+  await alert.getByRole("button", { name: "Entendi" }).click();
+  await expect(page.getByText("mudou em outro aparelho ou aba")).toHaveCount(0);
+
+  await edit(page, "62");
+  await page.reload();
+  await expect(assetRow(page, "HGLG11")).toContainText("R$ 9.300,00");
+});
+
+test("o preço médio de uma compra aplicada guarda 4 casas, e o total quase não muda", async ({ page }) => {
+  await addFii(page, "MXRF11", "10000", "9,30", { type: "papel", kind: "High Grade" });
+  await saved(page);
+  await page.goto("/app/calculadoras");
+  const main = page.getByRole("main");
+  await main.getByRole("textbox", { name: /^Cotas compradas/ }).first().fill("5000");
+  await main.getByRole("textbox", { name: /^Preço por cota/ }).first().fill("9,41");
+  await main.getByRole("button", { name: "Aplicar esta compra ao fundo" }).click();
+  await saved(page);
+  await page.goto("/app/carteira");
+  await expect(assetRow(page, "MXRF11")).toContainText("R$ 9,3367");
+  await expect(assetRow(page, "MXRF11")).toContainText("R$ 140.050,50");
 });
 
 test("desfazer depois de o ticker voltar em outra aba avisa que não deu", async ({ page }) => {

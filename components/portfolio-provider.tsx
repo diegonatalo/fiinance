@@ -10,7 +10,7 @@ import type { AppData } from "@/types/fii";
 /** As ações presas à conta da tela: com outra conta logada, o servidor recusa. */
 const persistenceFor = (owner: string): Persistence => ({
   addAsset: (asset) => actions.addAsset(owner, asset),
-  updateAsset: (asset) => actions.updateAsset(owner, asset),
+  updateAsset: (asset, seen) => actions.updateAsset(owner, asset, seen),
   removeAsset: (id) => actions.removeAsset(owner, id),
   restoreAsset: (asset) => actions.restoreAsset(owner, asset),
 });

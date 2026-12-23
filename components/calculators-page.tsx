@@ -30,8 +30,8 @@ export const CalculatorsPage = () => {
       notify(buy.error);
       return;
     }
-    const { id, ...updated } = buy.asset;
-    updateAsset(id, updated);
+    const updated = buy.asset;
+    updateAsset(asset, updated);
     notify(`${updated.ticker}: ${formatNumber(updated.shares)} cotas a ${formatPerShare(updated.averagePrice)}`);
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assetFromRow, assetToRow } from "@/lib/data/rows";
+import { assetFromRow, assetToRow, sameAsset } from "@/lib/data/rows";
 import type { Asset } from "@/types/fii";
 
 const createdAt = new Date("2026-01-10T12:00:00Z");
@@ -46,5 +46,24 @@ describe("linhas do banco", () => {
     expect(assetFromRow(brick).segment).toBeNull();
     // papel nunca tem segmento, mesmo que a linha tenha sobrado com um
     expect(assetFromRow({ ...old, segment: "IPCA" as never }).segment).toBeNull();
+  });
+});
+
+describe("sameAsset", () => {
+  it("compara todos os campos, com o preço nas casas que o banco guarda", () => {
+    expect(sameAsset(mxrf, { ...mxrf })).toBe(true);
+    expect(sameAsset(mxrf, { ...mxrf, averagePrice: 9.87 + 1e-12 })).toBe(true);
+    const changes: Partial<Asset>[] = [
+      { id: "b" },
+      { ticker: "KNCR11" },
+      { type: "tijolo" },
+      { segment: "outro" },
+      { risk: null },
+      { shares: 751 },
+      { averagePrice: 9.8701 },
+      { lastDividend: 0.0826 },
+      { rating: 8 },
+    ];
+    for (const change of changes) expect(sameAsset(mxrf, { ...mxrf, ...change })).toBe(false);
   });
 });

@@ -56,6 +56,26 @@ export const assetSchema = z
     }),
   );
 
+/**
+ * O fundo como a tela o leu do banco, para `updateAsset` conferir se ele ainda é esse. Só
+ * serve para comparar, então aceita o que o cadastro recusaria e uma linha antiga pode ter
+ * (papel sem perfil de risco, tijolo sem segmento, cotas sem preço médio).
+ */
+export const seenAssetSchema = z
+  .object({
+    ...commonFields,
+    type: z.enum(["tijolo", "papel"]),
+    segment: z.enum(BRICK_SEGMENTS).nullable(),
+    risk: z.enum(RISK_PROFILES).nullable(),
+  })
+  .transform((a): Asset => ({ ...a, averagePrice: a.averagePrice / 10_000, lastDividend: a.lastDividend / 10_000 }));
+
+/** Fundo que a tela tinha lido, ou null quando o que veio não é um fundo. */
+export function normalizeSeenAsset(raw: unknown): Asset | null {
+  const parsed = seenAssetSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
 /** Fundo normalizado, ou null quando o que veio não é um fundo válido. */
 export function normalizeAsset(raw: unknown): Asset | null {
   const parsed = assetSchema.safeParse(raw);

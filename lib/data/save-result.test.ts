@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAVE_CONFLICT_MESSAGES, SAVED, saveConflictMessage } from "@/lib/data/save-result";
+import { changedAsset, SAVE_CONFLICT_MESSAGES, SAVED, saveConflictMessage } from "@/lib/data/save-result";
 
 describe("saveConflictMessage", () => {
   it("não tem mensagem quando salvou ou a ação não devolve nada", () => {
@@ -21,5 +21,15 @@ describe("saveConflictMessage", () => {
 
   it("ignora um conflito desconhecido", () => {
     expect(saveConflictMessage({ ok: false, conflict: "outro" })).toBeNull();
+  });
+});
+
+describe("changedAsset", () => {
+  it("devolve o fundo salvo só quando a edição foi recusada porque ele mudou", () => {
+    const current = { id: "a" };
+    expect(changedAsset({ ok: false, conflict: "changed", current })).toBe(current);
+    expect(changedAsset({ ok: false, conflict: "not-found" })).toBeNull();
+    expect(changedAsset(SAVED)).toBeNull();
+    expect(changedAsset(undefined)).toBeNull();
   });
 });
