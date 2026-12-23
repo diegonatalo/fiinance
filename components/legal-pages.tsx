@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança em cada texto (`AAAA-MM-DD`). */
-const PRIVACY_UPDATED_AT = "2026-12-10";
+const PRIVACY_UPDATED_AT = "2026-12-22";
 const TERMS_UPDATED_AT = "2026-12-03";
 
 const linkClass = "font-medium text-paper-strong underline underline-offset-2";
@@ -136,7 +136,7 @@ export const PrivacyPage = () => (
               </p>
               <p>
                 <strong>Resend</strong> (Estados Unidos): entrega os e-mails da conta, o link para confirmar o e-mail e
-                o link para trocar a senha. Ele recebe só o seu <strong>nome e e-mail</strong> e o conteúdo dessas
+                o link para trocar a senha. Ele recebe só o seu <strong>e-mail</strong> e o conteúdo dessas
                 mensagens. O FIInance não manda propaganda nem newsletter.
               </p>
               <p>
