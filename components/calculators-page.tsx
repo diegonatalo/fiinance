@@ -8,7 +8,7 @@ import { usePortfolioContext } from "@/hooks/use-portfolio-context";
 import { useToast } from "@/hooks/use-toast";
 import { applyBuy } from "@/lib/average-price";
 import { cn } from "@/lib/cn";
-import { formatBRL, formatNumber } from "@/lib/format";
+import { formatNumber, formatPerShare } from "@/lib/format";
 import type { Asset } from "@/types/fii";
 
 type Tab = "average" | "magic";
@@ -23,7 +23,7 @@ export const CalculatorsPage = () => {
   const notify = useToast();
   const [tab, setTab] = useState<Tab>("average");
 
-  /** Aplica a compra simulada ao fundo: soma as cotas e grava o novo preço médio (em centavos). */
+  /** Aplica a compra simulada ao fundo: soma as cotas e grava o novo preço médio. */
   function recordBuy(asset: Asset, shares: number, price: number) {
     const buy = applyBuy(asset, shares, price);
     if (!buy.ok) {
@@ -32,7 +32,7 @@ export const CalculatorsPage = () => {
     }
     const { id, ...updated } = buy.asset;
     updateAsset(id, updated);
-    notify(`${updated.ticker}: ${formatNumber(updated.shares)} cotas a ${formatBRL(updated.averagePrice)}`);
+    notify(`${updated.ticker}: ${formatNumber(updated.shares)} cotas a ${formatPerShare(updated.averagePrice)}`);
   }
 
   return (

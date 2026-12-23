@@ -42,7 +42,7 @@ export type Asset = {
   /** só papel; null num fundo de papel que veio de antes do perfil de risco existir */
   risk: RiskProfile | null;
   shares: number;
-  /** em reais */
+  /** em reais (até 4 casas) */
   averagePrice: number;
   /** último rendimento por cota, em reais (até 4 casas) */
   lastDividend: number;

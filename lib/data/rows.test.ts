@@ -19,8 +19,24 @@ const mxrf: Asset = {
 describe("linhas do banco", () => {
   it("o fundo vai e volta igual, com dinheiro em inteiros", () => {
     const row = assetToRow("u1", mxrf);
-    expect(row).toMatchObject({ userId: "u1", averagePriceCents: 987, lastDividendHundredthCents: 825 });
+    expect(row).toMatchObject({ userId: "u1", averagePriceCents: 987, averagePriceHundredthCents: 98_700, lastDividendHundredthCents: 825 });
     expect(assetFromRow({ ...row, createdAt })).toEqual(mxrf);
+  });
+
+  it("o preço médio com 4 casas vai e volta igual, e os centavos ficam para a versão anterior", () => {
+    const row = assetToRow("u1", { ...mxrf, averagePrice: 9.3367 });
+    expect(row).toMatchObject({ averagePriceCents: 934, averagePriceHundredthCents: 93_367 });
+    expect(assetFromRow({ ...row, createdAt }).averagePrice).toBe(9.3367);
+  });
+
+  it("fundo gravado só em centavos continua com o preço que tinha", () => {
+    const old = { ...assetToRow("u1", mxrf), averagePriceHundredthCents: null, createdAt };
+    expect(assetFromRow(old).averagePrice).toBe(9.87);
+  });
+
+  it("se a versão anterior gravou outro preço depois, vale o dela, e não o preciso que ficou velho", () => {
+    const row = { ...assetToRow("u1", { ...mxrf, averagePrice: 9.3367 }), averagePriceCents: 950, createdAt };
+    expect(assetFromRow(row).averagePrice).toBe(9.5);
   });
 
   it("segmento ou risco fora da lista viram null", () => {

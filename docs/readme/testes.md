@@ -4,7 +4,7 @@
 pnpm test
 ```
 
-Usa [Vitest](https://vitest.dev). Os testes cobrem os cálculos da carteira (total investido, peso, meta pela nota, proventos esperados, yield on cost, preço médio, número mágico), a diversificação e a geometria do donut, a validação do que chega às Server Actions e dos formulários de login, os e-mails da conta, a conversão para as linhas do banco (centavos), a migração do banco (contra um Postgres de verdade, quando há `DATABASE_URL`), as regras da conta (Better Auth com o adaptador em memória) e a formatação de números.
+Usa [Vitest](https://vitest.dev). Os testes cobrem os cálculos da carteira (total investido, peso, meta pela nota, proventos esperados, yield on cost, preço médio, número mágico), a diversificação e a geometria do donut, a validação do que chega às Server Actions e dos formulários de login, os e-mails da conta, a conversão para as linhas do banco (centavos e centésimos de centavo), a migração do banco (contra um Postgres de verdade, quando há `DATABASE_URL`), as regras da conta (Better Auth com o adaptador em memória) e a formatação de números.
 
 Para reexecutar ao salvar: `pnpm test:watch`.
 

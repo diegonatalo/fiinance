@@ -98,7 +98,7 @@ export const rateLimit = pgTable("rate_limit", {
 /* ---------- FIInance ----------
  * Ids are generated in the browser (`uid`), so every key is (user_id, id):
  * one person can never write over a row of another, whatever id they send.
- * Money is stored in cents (integer).
+ * Money is stored in cents, or in hundredths of a cent for values per share.
  */
 
 const owner = () =>
@@ -122,7 +122,13 @@ export const assets = pgTable(
     /** só papel */
     risk: text("risk").$type<RiskProfile>(),
     shares: integer("shares").notNull().default(0),
+    /** preço médio arredondado; quem lê usa `averagePriceHundredthCents` quando os dois combinam (`lib/data/rows.ts`) */
     averagePriceCents: integer("average_price_cents").notNull().default(0),
+    /**
+     * preço médio em centésimos de centavo (R$ 9,3367 = 93367). `bigint` porque R$ 1 milhão não
+     * cabe num `integer`; null num fundo gravado só em centavos, antes desta coluna existir
+     */
+    averagePriceHundredthCents: bigint("average_price_hundredth_cents", { mode: "number" }),
     /** último rendimento por cota em centésimos de centavo (R$ 0,0825 = 825), para fundos de cota barata */
     lastDividendHundredthCents: integer("last_dividend_hundredth_cents").notNull().default(0),
     rating: integer("rating").notNull().default(5),

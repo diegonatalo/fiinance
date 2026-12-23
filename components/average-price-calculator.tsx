@@ -5,9 +5,9 @@ import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { applyBuy, simulateAveragePrice } from "@/lib/average-price";
 import { cn } from "@/lib/cn";
-import { formatBRL, formatChange, formatNumber } from "@/lib/format";
+import { formatBRL, formatChange, formatNumber, formatPerShare } from "@/lib/format";
 import { liveMoneyError, parseDecimal, parseDecimalOrZero, readMoney } from "@/lib/numbers";
-import { LIMITS, PRICE_RULE } from "@/lib/validation";
+import { AVERAGE_PRICE_RULE, PRICE_RULE } from "@/lib/validation";
 import type { Asset } from "@/types/fii";
 
 type AveragePriceCalcProps = {
@@ -18,9 +18,6 @@ type AveragePriceCalcProps = {
 };
 
 const MANUAL = "";
-
-/** Preço médio de uma posição digitada: só simula, então aceita as 4 casas que as corretoras mostram. */
-const CURRENT_PRICE_RULE = { places: 4, max: LIMITS.priceCents * 100 } as const;
 
 export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCalcProps) => {
   const held = assets.filter((a) => a.shares > 0);
@@ -35,10 +32,10 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
   const asset = held.find((a) => a.id === assetId) ?? null;
 
   const currentShares = asset ? asset.shares : parseDecimalOrZero(manualShares);
-  const manualPriceRead = readMoney(manualPrice, CURRENT_PRICE_RULE);
+  const manualPriceRead = readMoney(manualPrice, AVERAGE_PRICE_RULE);
   const currentPrice = asset ? asset.averagePrice : (manualPriceRead.value ?? NaN);
   const qty = parseDecimal(newShares);
-  // a compra pode ir para o fundo, então segue as casas do banco, sem arredondar
+  // uma compra é sempre em centavos; mais casas são recusadas, sem arredondar
   const priceRead = readMoney(newPrice, PRICE_RULE);
   const price = priceRead.value ?? NaN;
   const result = simulateAveragePrice(currentShares, currentPrice, qty, price);
@@ -48,7 +45,7 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
   // resumo lido pelo leitor de tela enquanto se digita (a região fica sempre montada)
   const announcement = result
     ? [
-        `Novo preço médio: ${formatBRL(result.newAveragePrice)}, ${lowered ? "cai" : "sobe"} ${formatBRL(Math.abs(result.variation))}.`,
+        `Novo preço médio: ${formatPerShare(result.newAveragePrice)}, ${lowered ? "cai" : "sobe"} ${formatBRL(Math.abs(result.variation))}.`,
         buy && !buy.ok ? `${buy.error} Não dá para aplicar esta compra ao fundo.` : "",
       ].join(" ").trim()
     : "";
@@ -66,7 +63,7 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
             <Select value={assetId} onChange={(e) => setPicked(e.target.value)}>
               {held.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.ticker} · {formatNumber(a.shares)} cotas a {formatBRL(a.averagePrice)}
+                  {a.ticker} · {formatNumber(a.shares)} cotas a {formatPerShare(a.averagePrice)}
                 </option>
               ))}
               <option value={MANUAL}>Outra posição (digitar)</option>
@@ -104,13 +101,13 @@ export const AveragePriceCalc = ({ assets, onRecord, className }: AveragePriceCa
             <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
               <div className="flex flex-col gap-1">
                 <span className="text-[13px] text-muted">Hoje</span>
-                <span className="text-2xl font-medium text-muted line-through decoration-track">{formatBRL(currentPrice)}</span>
+                <span className="text-2xl font-medium text-muted line-through decoration-track">{formatPerShare(currentPrice)}</span>
               </div>
               <span className="mb-1.5 text-faint" aria-hidden="true">→</span>
               <div className="flex flex-col gap-1">
                 <span className="text-[13px] text-muted">Depois da compra</span>
                 <span className="text-[38px] leading-none font-semibold tracking-[-0.04em] md:text-[40px]">
-                  {formatBRL(result.newAveragePrice)}
+                  {formatPerShare(result.newAveragePrice)}
                 </span>
               </div>
               <span

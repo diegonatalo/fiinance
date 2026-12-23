@@ -99,12 +99,11 @@ describe("FiiForm (novo fundo)", () => {
 
   it("valida ticker, cotas inteiras, preço médio com cotas e as casas decimais", async () => {
     const { onSubmit } = setup();
-    await fill("ABC", "2,5", "150,505", "0,08251");
+    await fill("ABC", "2,5", "150,50505", "0,08251");
     await submit();
     expect(screen.getByText("Formato inválido (ex.: HGLG11)")).toBeInTheDocument();
     expect(screen.getByText("Use um número inteiro")).toBeInTheDocument();
-    expect(screen.getByText("Use no máximo 2 casas decimais")).toBeInTheDocument();
-    expect(screen.getByText("Use no máximo 4 casas decimais")).toBeInTheDocument();
+    expect(screen.getAllByText("Use no máximo 4 casas decimais")).toHaveLength(2);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -173,6 +172,14 @@ describe("FiiForm (editando)", () => {
     await userEvent.type(field("Cotas"), "12");
     await submit();
     expect(onSubmit).toHaveBeenCalledWith({ ...hglg, id: undefined, shares: 12 });
+  });
+
+  it("mantém as 4 casas do preço médio ao mudar só a nota", async () => {
+    const { onSubmit } = setup({ initial: { ...hglg, averagePrice: 9.3367 } });
+    expect(field("Preço médio")).toHaveValue("9,3367");
+    await userEvent.selectOptions(field("Nota"), "3");
+    await submit();
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ averagePrice: 9.3367, rating: 3 });
   });
 
   it("fundo de papel sem perfil de risco pede para escolher", async () => {

@@ -164,6 +164,35 @@ describe.skipIf(!url)("ações dos fundos", () => {
     expect(await tickers("v")).toEqual([]);
   });
 
+  /* ---------- Preço médio com 4 casas ---------- */
+
+  const averagePrice = async (id: string) => {
+    const { loadPortfolio } = await import("@/lib/data/queries");
+    return (await loadPortfolio("u")).assets.find((asset) => asset.id === id)?.averagePrice;
+  };
+
+  it("o preço médio volta do banco com as 4 casas, até o maior valor", async () => {
+    const actions = await import("@/lib/data/actions");
+    await actions.addAsset("u", { ...hglg, id: "precise", ticker: "VISC11", averagePrice: 9.3367 });
+    expect(await averagePrice("precise")).toBe(9.3367);
+    await actions.addAsset("u", { ...hglg, id: "highest", ticker: "BRCR11", averagePrice: 1_000_000 });
+    expect(await averagePrice("highest")).toBe(1_000_000);
+    await actions.removeAsset("u", "highest");
+  });
+
+  it("durante o deploy, vale o que a versão anterior gravou só em centavos", async () => {
+    // o cadastro da versão anterior não conhece a coluna nova
+    await client.query(
+      `INSERT INTO assets (user_id, id, ticker, type, segment, shares, average_price_cents, last_dividend_hundredth_cents, rating)
+       VALUES ('u', 'old', 'BTLG11', 'tijolo', 'logístico', 10, 10150, 0, 5)`,
+    );
+    expect(await averagePrice("old")).toBe(101.5);
+    // nem a edição: o preço preciso do fundo fica velho e deixa de valer
+    await client.query(`UPDATE assets SET average_price_cents = 950 WHERE user_id = 'u' AND id = 'precise'`);
+    expect(await averagePrice("precise")).toBe(9.5);
+    await client.query(`DELETE FROM assets WHERE user_id = 'u' AND id IN ('old', 'precise')`);
+  });
+
   /* ---------- Limite de fundos (FIN-05) ---------- */
 
   // A trava entre transações ao mesmo tempo fica em `actions-lock.test.ts`: aqui a

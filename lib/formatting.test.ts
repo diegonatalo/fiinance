@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { formatBRL, formatChange, formatDelta, formatDividend, formatKind, formatNumber, formatPct, formatSignedPct } from "@/lib/format";
+import { formatBRL, formatChange, formatDelta, formatKind, formatNumber, formatPct, formatPerShare, formatSignedPct } from "@/lib/format";
 import { uid } from "@/lib/id";
 import { parseDecimal, parseDecimalOrZero } from "@/lib/numbers";
 
@@ -87,9 +87,9 @@ describe("formatos da identidade", () => {
     expect(formatKind({ type: "papel", segment: null, risk: null })).toBe("Papel · sem perfil de risco");
   });
 
-  it("formatDividend mostra até 4 casas, só quando precisa", () => {
-    expect(plain(formatDividend(0.85))).toBe("R$ 0,85");
-    expect(plain(formatDividend(0.0825))).toBe("R$ 0,0825");
-    expect(plain(formatDividend(1))).toBe("R$ 1,00");
+  it("formatPerShare mostra até 4 casas, só quando precisa", () => {
+    expect(plain(formatPerShare(0.85))).toBe("R$ 0,85");
+    expect(plain(formatPerShare(0.0825))).toBe("R$ 0,0825");
+    expect(plain(formatPerShare(1))).toBe("R$ 1,00");
   });
 });

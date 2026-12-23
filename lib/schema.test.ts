@@ -50,6 +50,12 @@ describe("normalizeAsset", () => {
     expect(normalizeAsset({ ...asset, shares: 0, averagePrice: 0, lastDividend: 0 })).not.toBeNull();
   });
 
+  it("aceita o preço médio com 4 casas, até o limite", () => {
+    expect(normalizeAsset({ ...asset, averagePrice: 9.3367 })).toMatchObject({ averagePrice: 9.3367 });
+    expect(normalizeAsset({ ...asset, averagePrice: 999_999.9999 })).toMatchObject({ averagePrice: 999_999.9999 });
+    expect(normalizeAsset({ ...asset, averagePrice: 1_000_000 })).toMatchObject({ averagePrice: 1_000_000 });
+  });
+
   it.each([
     ["sem objeto", null],
     ["ticker inválido", { ...asset, ticker: "XX" }],
@@ -63,7 +69,8 @@ describe("normalizeAsset", () => {
     ["cotas negativas", { ...asset, shares: -1 }],
     ["cotas demais", { ...asset, shares: LIMITS.shares + 1 }],
     ["cotas sem preço médio", { ...asset, averagePrice: 0 }],
-    ["preço com 3 casas", { ...asset, averagePrice: 9.875 }],
+    ["preço com 5 casas", { ...asset, averagePrice: 9.87501 }],
+    ["preço acima do limite", { ...asset, averagePrice: 1_000_000.01 }],
     ["rendimento com 5 casas", { ...asset, lastDividend: 0.08251 }],
     ["nota 0", { ...asset, rating: 0 }],
     ["nota 11", { ...asset, rating: 11 }],

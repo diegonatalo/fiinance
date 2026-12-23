@@ -30,7 +30,7 @@ const commonFields = {
   ticker: z.string().trim().toUpperCase().regex(TICKER_REGEX),
   shares: z.number().int().min(0).max(LIMITS.shares),
   rating: z.number().int().min(MIN_RATING).max(MAX_RATING),
-  averagePrice: moneyUnits(100, LIMITS.priceCents),
+  averagePrice: moneyUnits(10_000, LIMITS.averagePriceHundredthCents),
   lastDividend: moneyUnits(10_000, LIMITS.dividendHundredthCents),
 };
 
@@ -50,7 +50,7 @@ export const assetSchema = z
       segment: a.type === "tijolo" ? a.segment : null,
       risk: a.type === "papel" ? a.risk : null,
       shares: a.shares,
-      averagePrice: a.averagePrice / 100,
+      averagePrice: a.averagePrice / 10_000,
       lastDividend: a.lastDividend / 10_000,
       rating: a.rating,
     }),

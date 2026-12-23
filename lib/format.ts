@@ -33,8 +33,8 @@ export function formatDelta(value: number, decimals = 2): string {
 }
 
 
-/** Último rendimento por cota: 2 casas, ou até 4 quando precisa ("R$ 0,0825"). */
-export function formatDividend(value: number): string {
+/** Valor por cota (último rendimento, preço médio): 2 casas, ou até 4 quando precisa ("R$ 0,0825"). */
+export function formatPerShare(value: number): string {
   return value.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",

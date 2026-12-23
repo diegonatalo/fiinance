@@ -1,0 +1,1 @@
+ALTER TABLE "assets" ADD COLUMN "average_price_hundredth_cents" bigint;
