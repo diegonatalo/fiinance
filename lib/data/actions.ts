@@ -7,10 +7,10 @@ import { db } from "@/lib/db";
 import { assets, user } from "@/lib/db/schema";
 import { getCurrentUser } from "@/lib/session";
 import { loadPortfolio } from "./queries";
-import { normalizeAsset, validId } from "@/lib/schema";
+import { normalizeAsset, normalizeSeenAsset, validId } from "@/lib/schema";
 import { LIMITS } from "@/lib/validation";
 import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
-import { assetToRow } from "./rows";
+import { assetFromRow, assetToRow, sameAsset } from "./rows";
 import { SAVED, type SaveResult } from "./save-result";
 
 /*
@@ -75,26 +75,42 @@ export async function addAsset(owner: unknown, asset: unknown): Promise<SaveResu
   });
 }
 
-/** Grava o fundo editado; avisa quando ele não existe mais (excluído em outro aparelho ou aba). */
-export async function updateAsset(owner: unknown, asset: unknown): Promise<SaveResult> {
+/**
+ * Grava o fundo editado, só se ele ainda é o que a tela leu (`seen`). Se mudou em outro
+ * aparelho ou aba, não grava e devolve o que está salvo; se foi excluído, avisa. Compara o
+ * conteúdo, e não uma versão, porque uma versão não contaria o que a versão anterior do app
+ * grava durante o deploy. A linha fica travada, para duas edições ao mesmo tempo não passarem juntas.
+ */
+export async function updateAsset(owner: unknown, asset: unknown, seen: unknown): Promise<SaveResult> {
   const userId = await requireUserId(owner);
   if (!(await countWrite(userId))) return BUSY;
-  const row = assetToRow(userId, valid(normalizeAsset(asset)));
-  const updated = await db
-    .update(assets)
-    .set({
-      ticker: row.ticker,
-      type: row.type,
-      segment: row.segment,
-      risk: row.risk,
-      shares: row.shares,
-      averagePriceCents: row.averagePriceCents,
-      lastDividendHundredthCents: row.lastDividendHundredthCents,
-      rating: row.rating,
-    })
-    .where(and(eq(assets.userId, userId), eq(assets.id, row.id)))
-    .returning({ id: assets.id });
-  return updated.length > 0 ? SAVED : { ok: false, conflict: "not-found" };
+  const edited = valid(normalizeAsset(asset));
+  const before = valid(normalizeSeenAsset(seen));
+  const row = assetToRow(userId, edited);
+  const target = and(eq(assets.userId, userId), eq(assets.id, row.id));
+  return db.transaction(async (tx): Promise<SaveResult> => {
+    const [stored] = await tx.select().from(assets).where(target).for("update");
+    if (!stored) return { ok: false, conflict: "not-found" };
+    const current = assetFromRow(stored);
+    // a mesma edição enviada de novo (a resposta da primeira se perdeu) já está salva
+    if (sameAsset(current, edited)) return SAVED;
+    if (!sameAsset(current, before)) return { ok: false, conflict: "changed", current };
+    await tx
+      .update(assets)
+      .set({
+        ticker: row.ticker,
+        type: row.type,
+        segment: row.segment,
+        risk: row.risk,
+        shares: row.shares,
+        averagePriceCents: row.averagePriceCents,
+        averagePriceHundredthCents: row.averagePriceHundredthCents,
+        lastDividendHundredthCents: row.lastDividendHundredthCents,
+        rating: row.rating,
+      })
+      .where(target);
+    return SAVED;
+  });
 }
 
 /** Apaga o fundo. */

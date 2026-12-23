@@ -3,7 +3,7 @@ import { ArrowsDownUpIcon, CaretRightIcon, PencilSimpleIcon, TrashSimpleIcon, XI
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/cn";
-import { formatBRL, formatDividend, formatKind, formatNumber, formatPct } from "@/lib/format";
+import { formatBRL, formatKind, formatNumber, formatPct, formatPerShare } from "@/lib/format";
 import { positionRows, yieldOnCost, type PositionRow } from "@/lib/summary";
 import type { Asset, FiiType } from "@/types/fii";
 
@@ -115,9 +115,9 @@ const FundDetails = ({ row, onEdit, onDelete }: FundDetailsProps) => {
         <dt className="text-muted">Cotas</dt>
         <dd className="text-right">{formatNumber(asset.shares)}</dd>
         <dt className="text-muted">Preço médio</dt>
-        <dd className="text-right">{formatBRL(asset.averagePrice)}</dd>
+        <dd className="text-right">{formatPerShare(asset.averagePrice)}</dd>
         <dt className="text-muted">Último rendimento</dt>
-        <dd className="text-right">{formatDividend(asset.lastDividend)} por cota</dd>
+        <dd className="text-right">{formatPerShare(asset.lastDividend)} por cota</dd>
         <dt className="text-muted">Nota e meta</dt>
         <dd className="text-right">
           {asset.rating} · {formatPct(row.target)}
@@ -238,7 +238,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
                     </span>
                   </span>
                   <span className="text-xs text-muted">
-                    nota {r.asset.rating} · {formatNumber(r.asset.shares)} cotas · PM {formatBRL(r.asset.averagePrice)}
+                    nota {r.asset.rating} · {formatNumber(r.asset.shares)} cotas · PM {formatPerShare(r.asset.averagePrice)}
                   </span>
                 </span>
                 <span className="flex items-center gap-1">
@@ -338,7 +338,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
                   </div>
                 </th>
                 <td className="px-2 py-4 text-right text-sm">{formatNumber(r.asset.shares)}</td>
-                <td className="px-2 py-4 text-right text-sm text-muted">{formatBRL(r.asset.averagePrice)}</td>
+                <td className="px-2 py-4 text-right text-sm text-muted">{formatPerShare(r.asset.averagePrice)}</td>
                 <td className="px-2 py-4 text-right text-sm font-semibold">{formatBRL(r.invested)}</td>
                 <td className="py-4 pr-2 pl-4">
                   <div className="flex items-center gap-2.5">
@@ -363,7 +363,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
                 <td className="px-2 py-4 text-right">
                   <span className="flex flex-col items-end">
                     <span className="text-sm">{formatBRL(r.income)}</span>
-                    <span className="text-xs text-muted">{formatDividend(r.asset.lastDividend)} por cota</span>
+                    <span className="text-xs text-muted">{formatPerShare(r.asset.lastDividend)} por cota</span>
                   </span>
                 </td>
                 <td className="px-2 py-4 text-right">

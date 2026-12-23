@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { BrandLink } from "@/components/brand";
 import { LandingThemeToggle } from "@/components/landing/landing-theme-toggle";
+import { InPageLink } from "@/components/skip-link";
 import { buttonClasses } from "@/components/ui/button";
 
-const SECTIONS = [
-  { href: "/#como-funciona", label: "Como funciona" },
-  { href: "/#recursos", label: "Recursos" },
-  { href: "/#perguntas", label: "Perguntas" },
+const SECTIONS: { href: `#${string}`; label: string }[] = [
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#recursos", label: "Recursos" },
+  { href: "#perguntas", label: "Perguntas" },
 ];
 
 /** Cabeçalho da landing e das páginas legais. */
@@ -19,9 +20,9 @@ export const LandingHeader = ({ sections = true }: { sections?: boolean }) => (
       {sections && (
         <nav aria-label="Seções da página" className="hidden gap-1 lg:flex">
           {SECTIONS.map((s) => (
-            <a key={s.href} href={s.href} className="px-3 py-2.5 text-sm font-medium text-muted hover:text-fg">
+            <InPageLink key={s.href} href={s.href} className="px-3 py-2.5 text-sm font-medium text-muted hover:text-fg">
               {s.label}
-            </a>
+            </InPageLink>
           ))}
         </nav>
       )}

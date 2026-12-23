@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLink } from "@/components/brand";
+import { EditConflicts } from "@/components/edit-conflicts";
 import { InstallButton } from "@/components/install-app";
 import { CalculatorsIcon, DashboardIcon, PortfolioIcon } from "@/components/nav-icons";
 import { buttonClasses } from "@/components/ui/button";
@@ -57,7 +58,8 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     item.end ? pathname === item.to : pathname.startsWith(item.to);
   const onAccount = pathname === paths.account;
   const account = useAccount();
-  const { saving, saveError } = usePortfolioContext();
+  const { saving, saveError, conflicts, dismissConflicts } = usePortfolioContext();
+  const mainRef = useRef<HTMLElement>(null);
 
   // enquanto alguma mudança não chegou ao banco, o navegador avisa antes de fechar a aba
   useEffect(() => {
@@ -159,7 +161,16 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           </div>
         )}
 
-        <main id="conteudo" className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] *:min-w-0 sm:px-8 md:px-6 md:pt-8 md:pb-12 lg:px-8">
+        <EditConflicts
+          conflicts={conflicts}
+          onDismiss={() => {
+            dismissConflicts();
+            // o botão some junto com o aviso: o foco vai para a tela, e não para o <body>
+            mainRef.current?.focus({ preventScroll: true });
+          }}
+        />
+
+        <main id="conteudo" ref={mainRef} tabIndex={-1} className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] *:min-w-0 sm:px-8 md:px-6 md:pt-8 md:pb-12 lg:px-8">
           {children}
         </main>
       </div>

@@ -103,14 +103,14 @@ describe.skipIf(!url)("ações dos fundos", () => {
   it("editar um fundo que existe grava e confirma", async () => {
     const actions = await import("@/lib/data/actions");
     expect(await actions.addAsset("u", hglg)).toEqual({ ok: true });
-    expect(await actions.updateAsset("u", { ...hglg, rating: 9 })).toEqual({ ok: true });
+    expect(await actions.updateAsset("u", { ...hglg, rating: 9 }, hglg)).toEqual({ ok: true });
     expect(await tickers()).toEqual([{ id: "hglg-1", ticker: "HGLG11", rating: 9 }]);
   });
 
   it("editar um fundo excluído em outro aparelho avisa em vez de dar certo (FIN-03)", async () => {
     const actions = await import("@/lib/data/actions");
     await actions.removeAsset("u", "hglg-1");
-    expect(await actions.updateAsset("u", { ...hglg, rating: 3 })).toEqual({
+    expect(await actions.updateAsset("u", { ...hglg, rating: 3 }, { ...hglg, rating: 9 })).toEqual({
       ok: false,
       conflict: "not-found",
     });
@@ -132,13 +132,55 @@ describe.skipIf(!url)("ações dos fundos", () => {
     expect(await tickers()).toEqual([{ id: "hglg-2", ticker: "HGLG11", rating: 7 }]);
   });
 
+  /* ---------- O fundo mudou em outro aparelho ---------- */
+
+  it("a tela velha não grava por cima da posição salva em outro aparelho, e recebe o que está salvo", async () => {
+    const actions = await import("@/lib/data/actions");
+    const seen: Asset = { ...hglg, id: "two", ticker: "KNRI11" };
+    await actions.addAsset("u", seen);
+    // o outro aparelho soma 50 cotas; este ainda mostra 10 e muda só a nota
+    const other: Asset = { ...seen, shares: 60, averagePrice: 158.3333 };
+    expect(await actions.updateAsset("u", other, seen)).toEqual({ ok: true });
+    expect(await actions.updateAsset("u", { ...seen, rating: 9 }, seen)).toEqual({
+      ok: false,
+      conflict: "changed",
+      current: other,
+    });
+    const { loadPortfolio } = await import("@/lib/data/queries");
+    const saved = async () => (await loadPortfolio("u")).assets.find((asset) => asset.id === "two");
+    expect(await saved()).toEqual(other);
+
+    // vendo o valor salvo, a edição passa; enviada de novo, continua certa
+    expect(await actions.updateAsset("u", { ...other, rating: 9 }, other)).toEqual({ ok: true });
+    expect(await actions.updateAsset("u", { ...other, rating: 9 }, other)).toEqual({ ok: true });
+    expect(await saved()).toEqual({ ...other, rating: 9 });
+
+    // uma tela aberta antes desta versão não diz o que leu: nada é gravado
+    await expect(actions.updateAsset("u", { ...seen, rating: 1 }, undefined)).rejects.toThrow("Dados inválidos.");
+    expect(await saved()).toEqual({ ...other, rating: 9 });
+    await actions.removeAsset("u", "two");
+  });
+
+  it("edita um fundo de papel antigo, sem perfil de risco", async () => {
+    await client.query(
+      `INSERT INTO assets (user_id, id, ticker, type, shares, average_price_cents, last_dividend_hundredth_cents, rating)
+       VALUES ('u', 'legacy', 'MXRF11', 'papel', 10, 980, 0, 5)`,
+    );
+    const actions = await import("@/lib/data/actions");
+    const { loadPortfolio } = await import("@/lib/data/queries");
+    const seen = (await loadPortfolio("u")).assets.find((asset) => asset.id === "legacy")!;
+    expect(seen.risk).toBeNull();
+    expect(await actions.updateAsset("u", { ...seen, risk: "High Grade" }, seen)).toEqual({ ok: true });
+    await actions.removeAsset("u", "legacy");
+  });
+
   /* ---------- Entre contas (FIN-09) ---------- */
 
   it("outra conta não edita, não apaga e não toma o fundo de quem é dono", async () => {
     const actions = await import("@/lib/data/actions");
     const before = await tickers("u");
     shared.userId = "v";
-    expect(await actions.updateAsset("v", { ...hglg, id: "hglg-2", rating: 1 })).toEqual({
+    expect(await actions.updateAsset("v", { ...hglg, id: "hglg-2", rating: 1 }, { ...hglg, id: "hglg-2" })).toEqual({
       ok: false,
       conflict: "not-found",
     });
@@ -157,11 +199,40 @@ describe.skipIf(!url)("ações dos fundos", () => {
     shared.userId = "v";
     const other = { ...hglg, id: "hglg-x", ticker: "XPML11" };
     await expect(actions.addAsset("u", other)).rejects.toThrow("Outra conta entrou neste navegador.");
-    await expect(actions.updateAsset("u", { ...hglg, id: "hglg-2", rating: 1 })).rejects.toThrow();
+    await expect(actions.updateAsset("u", { ...hglg, id: "hglg-2", rating: 1 }, { ...hglg, id: "hglg-2" })).rejects.toThrow();
     await expect(actions.removeAsset("u", "hglg-2")).rejects.toThrow();
     await expect(actions.restoreAsset("u", other)).rejects.toThrow();
     expect(await tickers("u")).toEqual(before);
     expect(await tickers("v")).toEqual([]);
+  });
+
+  /* ---------- Preço médio com 4 casas ---------- */
+
+  const averagePrice = async (id: string) => {
+    const { loadPortfolio } = await import("@/lib/data/queries");
+    return (await loadPortfolio("u")).assets.find((asset) => asset.id === id)?.averagePrice;
+  };
+
+  it("o preço médio volta do banco com as 4 casas, até o maior valor", async () => {
+    const actions = await import("@/lib/data/actions");
+    await actions.addAsset("u", { ...hglg, id: "precise", ticker: "VISC11", averagePrice: 9.3367 });
+    expect(await averagePrice("precise")).toBe(9.3367);
+    await actions.addAsset("u", { ...hglg, id: "highest", ticker: "BRCR11", averagePrice: 1_000_000 });
+    expect(await averagePrice("highest")).toBe(1_000_000);
+    await actions.removeAsset("u", "highest");
+  });
+
+  it("durante o deploy, vale o que a versão anterior gravou só em centavos", async () => {
+    // o cadastro da versão anterior não conhece a coluna nova
+    await client.query(
+      `INSERT INTO assets (user_id, id, ticker, type, segment, shares, average_price_cents, last_dividend_hundredth_cents, rating)
+       VALUES ('u', 'old', 'BTLG11', 'tijolo', 'logístico', 10, 10150, 0, 5)`,
+    );
+    expect(await averagePrice("old")).toBe(101.5);
+    // nem a edição: o preço preciso do fundo fica velho e deixa de valer
+    await client.query(`UPDATE assets SET average_price_cents = 950 WHERE user_id = 'u' AND id = 'precise'`);
+    expect(await averagePrice("precise")).toBe(9.5);
+    await client.query(`DELETE FROM assets WHERE user_id = 'u' AND id IN ('old', 'precise')`);
   });
 
   /* ---------- Limite de fundos (FIN-05) ---------- */
@@ -226,7 +297,8 @@ describe.skipIf(!url)("ações dos fundos", () => {
     ]);
     const busy = { ok: false, conflict: "busy" };
     expect(await actions.addAsset("u", { ...hglg, id: "u-3", ticker: "KNRI11" })).toEqual(busy);
-    expect(await actions.updateAsset("u", { ...hglg, id: "u-2", ticker: "XPML11", rating: 1 })).toEqual(busy);
+    const xpml = { ...hglg, id: "u-2", ticker: "XPML11" };
+    expect(await actions.updateAsset("u", { ...xpml, rating: 1 }, xpml)).toEqual(busy);
     expect(await actions.removeAsset("u", "u-2")).toEqual(busy);
     expect(await actions.restoreAsset("u", { ...hglg, id: "u-3", ticker: "KNRI11" })).toEqual(busy);
     expect(await tickers("u")).toEqual(before);
@@ -241,7 +313,7 @@ describe.skipIf(!url)("ações dos fundos", () => {
       Date.now() - WRITE_RATE.windowMs,
     ]);
     shared.userId = "u";
-    expect(await actions.updateAsset("u", { ...hglg, id: "u-2", ticker: "XPML11", rating: 1 })).toEqual({ ok: true });
+    expect(await actions.updateAsset("u", { ...xpml, rating: 1 }, xpml)).toEqual({ ok: true });
   });
 
   /* ---------- Seus dados ---------- */

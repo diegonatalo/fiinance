@@ -54,6 +54,14 @@ describe("AveragePriceCalc", () => {
     expect(onRecord).toHaveBeenCalledWith(hglg, 10, 12);
   });
 
+  it("mostra o novo preço médio com as 4 casas que vão para o fundo", async () => {
+    render(<AveragePriceCalc assets={[{ ...hglg, shares: 10_000, averagePrice: 9.3 }]} onRecord={vi.fn()} />);
+    await userEvent.type(field("Cotas compradas"), "5.000");
+    await userEvent.type(field("Preço por cota"), "9,41");
+    expect(screen.getByText("R$ 9,3367")).toBeInTheDocument();
+    expect(screen.getByText(brl(140_050))).toBeInTheDocument();
+  });
+
   it("não deixa aplicar uma compra que passa do limite de cotas e explica por quê", async () => {
     const onRecord = vi.fn();
     render(<AveragePriceCalc assets={[{ ...hglg, shares: 9_999_995 }]} onRecord={onRecord} />);

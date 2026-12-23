@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyBuy } from "@/lib/average-price";
+import { positionValue } from "@/lib/summary";
 import { LIMITS } from "@/lib/validation";
 import type { Asset } from "@/types/fii";
 
@@ -16,9 +17,17 @@ const asset: Asset = {
 };
 
 describe("applyBuy", () => {
-  it("soma as cotas e arredonda o novo preço médio para centavos", () => {
-    const buy = applyBuy(asset, 20, 11.111);
+  it("soma as cotas e guarda o novo preço médio com 4 casas", () => {
+    const buy = applyBuy(asset, 20, 11.11);
     expect(buy).toEqual({ ok: true, asset: { ...asset, shares: 30, averagePrice: 10.74 } });
+    expect(applyBuy(asset, 5, 10.5)).toMatchObject({ asset: { shares: 15, averagePrice: 10.1667 } });
+  });
+
+  it("o total investido continua perto do que foi pago, mesmo com muitas cotas", () => {
+    const buy = applyBuy({ ...asset, shares: 10_000, averagePrice: 9.3 }, 5_000, 9.41);
+    expect(buy).toMatchObject({ ok: true, asset: { shares: 15_000, averagePrice: 9.3367 } });
+    // pago: R$ 140.050,00. Em centavos (R$ 9,34) o total daria R$ 140.100,00
+    if (buy.ok) expect(Math.abs(positionValue(buy.asset) - 140_050)).toBeLessThan(1);
   });
 
   it("aceita chegar exatamente ao limite de cotas", () => {

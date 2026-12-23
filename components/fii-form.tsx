@@ -7,7 +7,7 @@ import { Input, Select } from "@/components/ui/input";
 import type { NewAsset } from "@/hooks/use-portfolio";
 import { cn } from "@/lib/cn";
 import { parseDecimal, readMoney } from "@/lib/numbers";
-import { DIVIDEND_RULE, LIMITS, PRICE_RULE, TICKER_REGEX } from "@/lib/validation";
+import { AVERAGE_PRICE_RULE, DIVIDEND_RULE, LIMITS, TICKER_REGEX } from "@/lib/validation";
 import {
   BRICK_SEGMENTS,
   DEFAULT_RATING,
@@ -72,7 +72,7 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
     else if (!Number.isInteger(qty) || qty < 0) e.shares = "Use um número inteiro";
     else if (qty > LIMITS.shares) e.shares = "Quantidade grande demais";
 
-    const amount = readMoney(price, PRICE_RULE);
+    const amount = readMoney(price, AVERAGE_PRICE_RULE);
     if (amount.error) e.averagePrice = amount.error;
     else if (!amount.value && qty > 0) e.averagePrice = "Informe o preço médio";
 
@@ -97,7 +97,7 @@ export const FiiForm = ({ onSubmit, initial, onCancel, tickerInUse }: FiiFormPro
       segment: type === "tijolo" ? segment : null,
       risk: type === "papel" ? (risk as RiskProfile) : null,
       shares: parseDecimal(shares),
-      averagePrice: readMoney(price, PRICE_RULE).value ?? 0,
+      averagePrice: readMoney(price, AVERAGE_PRICE_RULE).value ?? 0,
       lastDividend: readMoney(dividend, DIVIDEND_RULE).value ?? 0,
       rating,
     });

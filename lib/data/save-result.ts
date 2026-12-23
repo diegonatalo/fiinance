@@ -1,4 +1,5 @@
 import { LIMITS } from "@/lib/validation";
+import type { Asset } from "@/types/fii";
 
 /*
  * O que as ações que podem "não achar" o fundo devolvem. Em vez de lançar um erro
@@ -16,7 +17,11 @@ export type SaveConflict =
   /** gravações demais em pouco tempo (`WRITE_RATE`); a mudança não foi salva */
   | "busy";
 
-export type SaveResult = { ok: true } | { ok: false; conflict: SaveConflict };
+export type SaveResult =
+  | { ok: true }
+  | { ok: false; conflict: SaveConflict }
+  /** o fundo mudou em outro aparelho ou aba depois que a tela o leu; `current` é o que está salvo */
+  | { ok: false; conflict: "changed"; current: Asset };
 
 export const SAVED: SaveResult = { ok: true };
 
@@ -36,4 +41,11 @@ export function saveConflictMessage(result: unknown): string | null {
   return typeof conflict === "string" && conflict in SAVE_CONFLICT_MESSAGES
     ? SAVE_CONFLICT_MESSAGES[conflict as SaveConflict]
     : null;
+}
+
+/** O fundo como está no banco, quando a edição foi recusada porque ele mudou; null nos outros casos. */
+export function changedAsset(result: unknown): Asset | null {
+  if (typeof result !== "object" || result === null) return null;
+  const { conflict, current } = result as { conflict?: unknown; current?: Asset };
+  return conflict === "changed" && current ? current : null;
 }

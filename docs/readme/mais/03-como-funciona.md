@@ -4,7 +4,7 @@ Cada fundo guarda a posição que você informa: cotas, preço médio e último 
 
 | Conceito | Regra |
 |---|---|
-| **Investido** | `cotas × preço médio` de cada fundo; o total é a soma. |
+| **Investido** | `cotas × preço médio` de cada fundo; o total é a soma. O preço médio tem até 4 casas. |
 | **Peso** | Fatia de cada fundo no total investido. O app não busca cotações. |
 | **Meta** | `nota do fundo ÷ soma das notas`. Notas 8, 6 e 6 dão 40%, 30% e 30%. |
 | **Proventos esperados** | `último rendimento × cotas`, somado entre os fundos: o que a carteira deve pagar no mês. |

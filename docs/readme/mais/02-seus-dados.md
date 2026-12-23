@@ -2,7 +2,9 @@
 
 O app pede uma conta (e-mail e senha, com o [Better Auth](https://www.better-auth.com)). A carteira fica no Postgres, ligada à conta, e aparece igual em qualquer aparelho.
 
-Cada tabela do app tem a chave `(user_id, id)`, e cada Server Action confere a sessão e grava só nas linhas da própria pessoa. Dinheiro fica em centavos. Em **Conta**, a pessoa corrige o nome, baixa um JSON com a conta e a carteira (`exportMyData`) e exclui a conta, que apaga tudo em cascata.
+Cada tabela do app tem a chave `(user_id, id)`, e cada Server Action confere a sessão e grava só nas linhas da própria pessoa. Dinheiro fica em números inteiros, nunca em ponto flutuante: o preço médio e o último rendimento, por cota, em centésimos de centavo (4 casas, como as corretoras mostram), para o total investido não mudar no arredondamento. Em **Conta**, a pessoa corrige o nome, baixa um JSON com a conta e a carteira (`exportMyData`) e exclui a conta, que apaga tudo em cascata.
+
+Uma tela aberta há tempo não grava por cima do que mudou em outro aparelho ou aba: a edição leva junto o fundo como a tela o leu, e o servidor só grava se ele ainda é esse. Se mudou, a carteira passa a mostrar o que está salvo, e um aviso guarda o que a pessoa tinha digitado (`updateAsset` e `lib/edit-conflict.ts`).
 
 O que vence sai do banco sozinho (`lib/auth-cleanup.ts`): depois de um login, no máximo uma vez por hora, o app apaga sessões e links vencidos, contagens de tentativas paradas há 1 dia e cadastros que não confirmaram o e-mail em 7 dias. Os e-mails da conta saem depois da resposta, para "esqueci minha senha" responder no mesmo tempo com ou sem conta.
 

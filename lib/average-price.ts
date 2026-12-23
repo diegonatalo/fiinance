@@ -48,7 +48,8 @@ export function simulateAveragePrice(
 export type BuyResult = { ok: true; asset: Asset } | { ok: false; error: string };
 
 /**
- * Soma uma compra à posição do fundo: cotas somadas e preço médio novo, em centavos.
+ * Soma uma compra à posição do fundo: cotas somadas e preço médio novo, com 4 casas (em
+ * centavos, o total investido mudaria: 10.000 cotas a R$ 9,30 e 5.000 a R$ 9,41 perderiam R$ 50).
  * Confere o resultado com a mesma validação do servidor (`normalizeAsset`), para a
  * tela recusar antes de enviar o que o servidor recusaria.
  */
@@ -63,7 +64,7 @@ export function applyBuy(asset: Asset, shares: number, price: number): BuyResult
       error: `Com esta compra o fundo teria ${formatNumber(total)} cotas, acima do limite de ${formatNumber(LIMITS.shares)}.`,
     };
   }
-  const averagePrice = Math.round(((asset.shares * asset.averagePrice + shares * price) / total) * 100) / 100;
+  const averagePrice = Math.round(((asset.shares * asset.averagePrice + shares * price) / total) * 10_000) / 10_000;
   const updated = normalizeAsset({ ...asset, shares: total, averagePrice });
   if (!updated) {
     const error =

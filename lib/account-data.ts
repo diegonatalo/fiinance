@@ -46,5 +46,9 @@ export const accountExport = (
   })),
 });
 
-/** Nome do arquivo baixado, com a data do dia (`fiinance-meus-dados-2026-12-10.json`). */
-export const exportFileName = (now: Date): string => `fiinance-meus-dados-${now.toISOString().slice(0, 10)}.json`;
+/** Nome do arquivo baixado, com a data do dia no fuso do aparelho (`fiinance-meus-dados-2026-12-10.json`). */
+export const exportFileName = (now: Date): string => {
+  const twoDigits = (n: number) => String(n).padStart(2, "0");
+  const date = [now.getFullYear(), twoDigits(now.getMonth() + 1), twoDigits(now.getDate())].join("-");
+  return `fiinance-meus-dados-${date}.json`;
+};

@@ -12,7 +12,8 @@ import type { Asset } from "@/types/fii";
  * O teto de fundos com transações de verdade, em conexões diferentes ao mesmo
  * tempo (FIN-16). Em `actions.test.ts` a transação vira um savepoint na mesma
  * conexão, o que testa a contagem mas não a trava `FOR NO KEY UPDATE`: sem ela,
- * cadastros simultâneos contam o mesmo total e passam juntos do limite.
+ * cadastros simultâneos contam o mesmo total e passam juntos do limite. O mesmo
+ * vale para a trava da linha do fundo em edições simultâneas.
  *
  * Aqui as transações são confirmadas de verdade, então tudo vai para um schema
  * próprio, apagado no afterAll. O `search_path` é definido em cada conexão do
@@ -47,7 +48,7 @@ const asset = (n: number): Asset => ({
   rating: 5,
 });
 
-describe.skipIf(!url)("teto de fundos com cadastros ao mesmo tempo", () => {
+describe.skipIf(!url)("gravações ao mesmo tempo", () => {
   const setup = new Client({ connectionString: url });
   const pool = new Pool({ connectionString: url, max: RACERS });
   pool.on("connect", (client) => {
@@ -91,5 +92,22 @@ describe.skipIf(!url)("teto de fundos com cadastros ao mesmo tempo", () => {
     // o contador de gravações (upsert atômico) somou todos, sem perder nenhum
     const counter = await setup.query(`SELECT count FROM rate_limit WHERE key = $1`, [writeLimitKey("v")]);
     expect(counter.rows).toEqual([{ count: RACERS }]);
+  });
+
+  it("de edições simultâneas do mesmo fundo, só uma grava; as outras recebem o que ficou salvo", async () => {
+    const actions = await import("@/lib/data/actions");
+    const { rows } = await setup.query(`SELECT id FROM assets WHERE user_id = 'v' AND id LIKE 'race-%'`);
+    const seen = asset(Number(rows[0].id.replace("race-", "")));
+    const results = await Promise.all(
+      Array.from({ length: RACERS }, (_, n) => actions.updateAsset("v", { ...seen, shares: 100 + n }, seen)),
+    );
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    const winner = results.findIndex((r) => r.ok);
+    const saved = { ...seen, shares: 100 + winner };
+    expect(results.filter((r) => !r.ok)).toEqual(
+      Array.from({ length: RACERS - 1 }, () => ({ ok: false, conflict: "changed", current: saved })),
+    );
+    const after = await setup.query(`SELECT shares FROM assets WHERE user_id = 'v' AND id = $1`, [seen.id]);
+    expect(after.rows).toEqual([{ shares: saved.shares }]);
   });
 });
