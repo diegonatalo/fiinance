@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { accountExport, exportFileName, nameError } from "@/lib/account-data";
 import { NAME_MAX } from "@/lib/auth-form";
 import type { Asset } from "@/types/fii";
@@ -57,7 +57,18 @@ describe("accountExport", () => {
     expect(Object.keys(accountExport(account, [], now).account)).toEqual(["name", "email"]);
   });
 
-  it("nomeia o arquivo com a data", () => {
-    expect(exportFileName(now)).toBe("fiinance-meus-dados-2026-12-10.json");
+});
+
+describe("exportFileName", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("leva a data do aparelho, não a de UTC, que à noite já é a de amanhã", () => {
+    vi.stubEnv("TZ", "America/Sao_Paulo");
+    // 22h30 do dia 10 em São Paulo, já dia 11 em UTC
+    expect(exportFileName(new Date("2026-12-11T01:30:00Z"))).toBe("fiinance-meus-dados-2026-12-10.json");
+  });
+
+  it("completa o mês e o dia com zero", () => {
+    expect(exportFileName(new Date(2026, 0, 5, 12))).toBe("fiinance-meus-dados-2026-01-05.json");
   });
 });
