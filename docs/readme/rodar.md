@@ -1,4 +1,4 @@
-Requer [Node.js](https://nodejs.org), [pnpm](https://pnpm.io) e um banco Postgres (o projeto usa o [Neon](https://neon.tech)).
+Requer [Node.js](https://nodejs.org) 24 ou mais novo, [pnpm](https://pnpm.io) e um banco Postgres (o projeto usa o [Neon](https://neon.tech)).
 
 ```bash
 git clone https://github.com/diegonatalo/fiinance.git
