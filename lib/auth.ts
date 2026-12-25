@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { waitUntil } from "@vercel/functions";
-import { ACCOUNT_EMAIL_RATE_LIMITS, accountEmailAllowance, accountEmails } from "@/lib/account-emails";
+import { ACCOUNT_EMAIL_RATE_LIMITS, accountEmailAllowance, accountEmails, recipientLimitKey } from "@/lib/account-emails";
 import { consumeRateLimit } from "@/lib/account-rate-limit";
 import { deleteAccountLeftovers, scheduleAuthCleanup } from "@/lib/auth-cleanup";
 import { db } from "@/lib/db";
@@ -65,14 +65,13 @@ export const auth = betterAuth({
     user: {
       create: { before: async (user) => ({ data: limitUser(user, NAME_MAX) }) },
       update: { before: async (user) => ({ data: limitUser(user, NAME_MAX) }) },
-      // o contador de gravações da conta (lib/account-rate-limit.ts) e os links de troca
-      // de senha não têm chave estrangeira: saem aqui, junto com ela
+      // o contador de gravações da conta (lib/account-rate-limit.ts), o de e-mails mandados
+      // para ela e os links de troca de senha não têm chave estrangeira: saem aqui, junto com ela
       delete: {
         after: async (user, ctx) => {
-          await ctx?.context.adapter.deleteMany({
-            model: "rateLimit",
-            where: [{ field: "key", value: writeLimitKey(user.id) }],
-          });
+          for (const key of [writeLimitKey(user.id), recipientLimitKey(user.email)]) {
+            await ctx?.context.adapter.deleteMany({ model: "rateLimit", where: [{ field: "key", value: key }] });
+          }
           await deleteAccountLeftovers(user, ctx);
         },
       },

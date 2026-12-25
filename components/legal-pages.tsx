@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança em cada texto (`AAAA-MM-DD`). */
-const PRIVACY_UPDATED_AT = "2026-12-22";
+const PRIVACY_UPDATED_AT = "2026-12-25";
 const TERMS_UPDATED_AT = "2026-12-03";
 
 const linkClass = "font-medium text-paper-strong underline underline-offset-2";
@@ -64,25 +64,31 @@ export const PrivacyPage = () => (
                   name="Sessões abertas, com o IP e o navegador de cada uma"
                   purpose="para manter você conectado."
                   basis="legítimo interesse (segurança)"
-                  keep="até você sair ou até 30 dias sem uso. A sessão vencida é apagada automaticamente."
+                  keep="até você sair ou até 30 dias sem uso. A sessão vencida sai na limpeza automática, explicada abaixo."
                 />
                 <DataItem
                   name="Contagem de tentativas por IP (login, cadastro e e-mails) e de gravações da conta"
                   purpose="para limitar tentativas e gravações em excesso. A contagem por IP não fica ligada à conta."
                   basis="legítimo interesse (segurança)"
-                  keep="apagada automaticamente 1 dia depois da última tentativa. A de gravações sai também com a conta."
+                  keep="1 dia depois da última tentativa, e então sai na limpeza automática. A de gravações sai também com a conta."
+                />
+                <DataItem
+                  name="Contagem de e-mails enviados para cada endereço"
+                  purpose="para ninguém encher a sua caixa de entrada. No lugar do e-mail fica um código calculado a partir dele (hash), que não mostra o endereço."
+                  basis="legítimo interesse (segurança)"
+                  keep="1 dia depois do envio, e então sai na limpeza automática, ou na hora, se você excluir a conta."
                 />
                 <DataItem
                   name="Links para confirmar o e-mail e para trocar a senha"
                   purpose="para confirmar que o e-mail é seu."
                   basis="execução de contrato"
-                  keep="vencem em 24 horas (confirmação) ou 1 hora (senha) e são apagados automaticamente depois disso, ou na hora, se você excluir a conta."
+                  keep="vencem em 24 horas (confirmação) ou 1 hora (senha) e saem na limpeza automática depois disso, ou na hora, se você excluir a conta."
                 />
                 <DataItem
                   name="Cadastro que nunca confirmou o e-mail"
                   purpose="para você poder confirmar depois."
                   basis="execução de contrato"
-                  keep="apagado automaticamente depois de 7 dias."
+                  keep="7 dias, e então sai na limpeza automática."
                 />
                 <DataItem
                   name="A carteira: os fundos que você cadastra (ticker, tipo, segmento ou perfil de risco, cotas, preço médio, último rendimento e a nota que você dá a cada um)"
@@ -91,6 +97,11 @@ export const PrivacyPage = () => (
                   keep="até você apagar o fundo ou excluir a conta."
                 />
               </ul>
+              <p>
+                <strong>Limpeza automática:</strong> roda quando alguém entra no FIInance, seja quem for, no máximo uma
+                vez por hora. O que passou do prazo é apagado nela: em geral, no primeiro login de qualquer pessoa depois
+                do prazo, e não no minuto em que ele termina.
+              </p>
               <p>Não pedimos CPF, dados da corretora nem dados sensíveis (saúde, religião, opinião política etc.).</p>
             </>
           ),
@@ -183,8 +194,9 @@ export const PrivacyPage = () => (
           content: (
             <p>
               Em <strong>Conta → Excluir conta</strong>, com a sua senha. A conta, as sessões, os links de troca de
-              senha, toda a carteira e o contador de gravações são apagados do banco na hora e não podem ser
-              recuperados. O contador de tentativas por IP não fica ligado à conta e some sozinho em 1 dia. O histórico
+              senha, toda a carteira, o contador de gravações e o de e-mails enviados para você são apagados do banco na
+              hora e não podem ser recuperados. O contador de tentativas por IP não fica ligado à conta e sai na limpeza
+              automática, depois de 1 dia. O histórico
               de recuperação do Neon e o registro de envio do Resend somem sozinhos, no prazo de cada serviço.
             </p>
           ),

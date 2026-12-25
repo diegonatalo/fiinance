@@ -112,7 +112,7 @@ export const FAQ: Faq[] = [
   {
     question: "Onde ficam os meus dados?",
     answer:
-      "Na sua conta, num banco de dados (Neon), com o site hospedado na Vercel. Ninguém mais recebe seus dados, e você pode excluir a conta e tudo o que está nela quando quiser.",
+      "Na sua conta, num banco de dados (Neon), com o site hospedado na Vercel e os e-mails da conta entregues pelo Resend. Ninguém mais recebe seus dados, e você pode excluir a conta e tudo o que está nela quando quiser.",
   },
   {
     question: "Como vejo a carteira em outro aparelho?",
