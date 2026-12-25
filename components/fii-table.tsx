@@ -271,7 +271,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
       {/* Computador: tabela. */}
       <div className="hidden flex-wrap items-start gap-4 md:flex">
       <div className={cn("min-w-0 flex-[999_1_640px] scroll-pr-30 overflow-x-auto rounded-[20px] border border-line bg-surface", rows.length === 0 && "hidden")}>
-        <table ref={tableRef} className="w-full border-collapse whitespace-nowrap tabular-nums">
+        <table ref={tableRef} className="w-full border-separate border-spacing-0 whitespace-nowrap tabular-nums">
           <caption className="sr-only">Fundos da carteira</caption>
           <thead>
             <tr className="bg-sunken text-left font-mono text-[11px] tracking-[0.06em] text-subtle uppercase">
@@ -297,7 +297,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
                 Yield on cost
               </SortHeader>
               {/* a coluna das ações fica presa à direita: com a tabela mais larga que a tela, elas não somem */}
-              <th scope="col" className="sticky right-0 bg-sunken px-4 py-[18px] text-right font-medium">
+              <th scope="col" className="sticky right-0 bg-sunken px-4 shadow-[inset_1px_0_0_var(--c-line)] py-[18px] text-right font-medium">
                 Ações
               </th>
             </tr>
@@ -307,7 +307,8 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
               <tr
                 key={r.asset.id}
                 className={cn(
-                  "border-t border-hairline",
+                  // a linha fica nas células: na linha da tabela, a coluna presa a cobriria
+                  "*:border-t *:border-hairline",
                   selected?.asset.id === r.asset.id && "bg-selected shadow-[inset_3px_0_0_var(--c-paper)]",
                 )}
               >
@@ -370,14 +371,14 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
                     <span className="text-xs text-muted">ao ano</span>
                   </span>
                 </td>
-                <td className={cn("sticky right-0 px-4 py-4", selected?.asset.id === r.asset.id ? "bg-selected" : "bg-surface")}>
+                <td className={cn("sticky right-0 px-4 py-4 shadow-[inset_1px_0_0_var(--c-hairline)]", selected?.asset.id === r.asset.id ? "bg-selected" : "bg-surface")}>
                   {actions(r.asset)}
                 </td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t border-line bg-sunken">
+            <tr className="bg-sunken *:border-t *:border-line">
               <th scope="row" className="px-4 py-5 text-left text-sm font-medium text-muted">
                 Total
               </th>
@@ -389,7 +390,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
               <td className="px-2 py-5 text-right text-sm font-semibold">
                 {formatPct(yieldOnCost(invested, income), 2)}
               </td>
-              <td className="sticky right-0 bg-sunken px-4 py-5" />
+              <td className="sticky right-0 bg-sunken px-4 shadow-[inset_1px_0_0_var(--c-line)] py-5" />
             </tr>
           </tfoot>
         </table>
