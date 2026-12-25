@@ -1,35 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { changedAsset, SAVE_CONFLICT_MESSAGES, SAVED, saveConflictMessage } from "@/lib/data/save-result";
+import { SAVE_CONFLICT_MESSAGES, SAVE_WAIT_MESSAGES, SAVED, saveWait, tickerTakenMessage } from "@/lib/data/save-result";
 
-describe("saveConflictMessage", () => {
-  it("não tem mensagem quando salvou ou a ação não devolve nada", () => {
-    expect(saveConflictMessage(SAVED)).toBeNull();
-    expect(saveConflictMessage(undefined)).toBeNull();
-    expect(saveConflictMessage(null)).toBeNull();
+describe("saveWait", () => {
+  it("não espera quando salvou ou quando a recusa é definitiva", () => {
+    expect(saveWait(SAVED)).toBeNull();
+    expect(saveWait({ ok: false, conflict: "changed", current: {} })).toBeNull();
+    for (const conflict of Object.keys(SAVE_CONFLICT_MESSAGES)) expect(saveWait({ ok: false, conflict })).toBeNull();
   });
 
-  it("traduz cada conflito para a mensagem da tela", () => {
-    expect(saveConflictMessage({ ok: false, conflict: "not-found" })).toBe(SAVE_CONFLICT_MESSAGES["not-found"]);
-    expect(saveConflictMessage({ ok: false, conflict: "ticker-taken" })).toBe(
-      SAVE_CONFLICT_MESSAGES["ticker-taken"],
-    );
-    expect(saveConflictMessage({ ok: false, conflict: "limit" })).toBe(SAVE_CONFLICT_MESSAGES.limit);
-    expect(SAVE_CONFLICT_MESSAGES.limit).toContain("limite de 200 fundos");
-    expect(saveConflictMessage({ ok: false, conflict: "busy" })).toBe(SAVE_CONFLICT_MESSAGES.busy);
-    expect(SAVE_CONFLICT_MESSAGES.busy).toContain("Espere um minuto");
+  it("espera o que passa com o tempo", () => {
+    expect(saveWait({ ok: false, conflict: "busy" })).toBe("busy");
+    expect(saveWait({ ok: false, conflict: "signed-out" })).toBe("signed-out");
   });
 
-  it("ignora um conflito desconhecido", () => {
-    expect(saveConflictMessage({ ok: false, conflict: "outro" })).toBeNull();
+  it("o que não é uma resposta da ação nunca conta como salvo", () => {
+    for (const result of [undefined, null, "<html>", {}, { ok: false }, { ok: false, conflict: "outro" }]) {
+      expect(saveWait(result)).toBe("network");
+    }
   });
 });
 
-describe("changedAsset", () => {
-  it("devolve o fundo salvo só quando a edição foi recusada porque ele mudou", () => {
-    const current = { id: "a" };
-    expect(changedAsset({ ok: false, conflict: "changed", current })).toBe(current);
-    expect(changedAsset({ ok: false, conflict: "not-found" })).toBeNull();
-    expect(changedAsset(SAVED)).toBeNull();
-    expect(changedAsset(undefined)).toBeNull();
+describe("mensagens", () => {
+  it("dizem o que fazer em cada caso", () => {
+    expect(SAVE_CONFLICT_MESSAGES.limit).toContain("limite de 200 fundos");
+    expect(SAVE_WAIT_MESSAGES.busy).toContain("espere um minuto");
+    expect(tickerTakenMessage("KNRI11")).toMatch(/^KNRI11 já está na sua carteira/);
   });
 });

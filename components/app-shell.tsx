@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLink } from "@/components/brand";
 import { EditConflicts } from "@/components/edit-conflicts";
 import { InstallButton } from "@/components/install-app";
 import { CalculatorsIcon, DashboardIcon, PortfolioIcon } from "@/components/nav-icons";
-import { buttonClasses } from "@/components/ui/button";
+import { SaveNotice } from "@/components/save-notice";
 import { useAccount } from "@/hooks/use-account";
 import { usePortfolioContext } from "@/hooks/use-portfolio-context";
 import { useTheme } from "@/hooks/use-theme";
@@ -58,16 +58,16 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
     item.end ? pathname === item.to : pathname.startsWith(item.to);
   const onAccount = pathname === paths.account;
   const account = useAccount();
-  const { saving, saveError, conflicts, dismissConflicts } = usePortfolioContext();
+  const { saving, saveFailure, sending, retrySaves, refusals, conflicts, dismissConflicts } = usePortfolioContext();
   const mainRef = useRef<HTMLElement>(null);
+  const focusMain = () => mainRef.current?.focus({ preventScroll: true });
 
-  // enquanto alguma mudança não chegou ao banco, o navegador avisa antes de fechar a aba
-  useEffect(() => {
+  /** Sair para a página inicial com mudanças por salvar: recarrega, para o navegador pedir confirmação antes. */
+  const leaveApp = (event: { preventDefault: () => void }) => {
     if (!saving) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [saving]);
+    event.preventDefault();
+    window.location.assign(new URL("/", window.location.origin));
+  };
 
   return (
     <div className="min-h-full bg-bg text-fg md:flex" data-saving={saving || undefined}>
@@ -75,7 +75,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
       <aside className="hidden w-56 shrink-0 border-r border-line bg-surface md:block">
         <div className="sticky top-0 flex h-dvh flex-col gap-7 overflow-y-auto px-4 py-6">
         <div className="px-2">
-          <BrandLink />
+          <BrandLink onNavigate={leaveApp} />
         </div>
         <nav aria-label="Principal">
           <ul className="flex flex-col gap-1">
@@ -127,7 +127,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
         {/* Celular: marca, instalar e conta no topo; as seções ficam na barra de baixo. */}
         <header className="border-b border-line bg-surface md:hidden">
           <div className="flex items-center justify-between gap-3 py-2.5 pr-3 pl-5">
-            <BrandLink />
+            <BrandLink onNavigate={leaveApp} />
             <div className="flex items-center gap-1">
               <InstallButton />
               <Link
@@ -150,23 +150,20 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           </div>
         </header>
 
-        {saveError && (
-          <div role="alert" className="border-b border-down/30 bg-down/10">
-            <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm text-fg sm:px-8">
-              <span>{saveError}</span>
-              <button type="button" onClick={() => window.location.reload()} className={buttonClasses("outline", "h-10")}>
-                Recarregar
-              </button>
-            </div>
-          </div>
-        )}
+        <SaveNotice
+          failure={saveFailure}
+          sending={sending}
+          refusals={refusals}
+          onRetry={retrySaves}
+          onFocusLost={focusMain}
+        />
 
         <EditConflicts
           conflicts={conflicts}
           onDismiss={() => {
             dismissConflicts();
             // o botão some junto com o aviso: o foco vai para a tela, e não para o <body>
-            mainRef.current?.focus({ preventScroll: true });
+            focusMain();
           }}
         />
 

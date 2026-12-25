@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { AccountContext } from "@/hooks/use-account";
 import type { Portfolio } from "@/hooks/use-portfolio";
 import { PortfolioContext } from "@/hooks/use-portfolio-context";
+import { SAVE_WAIT_MESSAGES, tickerTakenMessage } from "@/lib/data/save-result";
 import type { EditConflict } from "@/lib/edit-conflict";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/carteira" }));
@@ -18,14 +19,18 @@ const conflict: EditConflict = {
   ],
 };
 
-const Shell = ({ initial }: { initial: EditConflict[] }) => {
+const Shell = ({ initial = [], ...state }: { initial?: EditConflict[] } & Partial<Portfolio>) => {
   const [conflicts, setConflicts] = useState(initial);
   const portfolio = {
     assets: [],
     saving: false,
-    saveError: null,
+    saveFailure: null,
+    sending: false,
+    refusals: [],
+    retrySaves: vi.fn(),
     conflicts,
     dismissConflicts: () => setConflicts([]),
+    ...state,
   } as unknown as Portfolio;
   return (
     <AccountContext value={{ id: "u", name: "Ana", email: "ana@exemplo.test" }}>
@@ -39,7 +44,7 @@ const Shell = ({ initial }: { initial: EditConflict[] }) => {
 describe("AppShell: edição que não foi salva porque o fundo mudou", () => {
   it("mostra o que a pessoa digitou ao lado do que está salvo, até ela fechar", async () => {
     render(<Shell initial={[conflict]} />);
-    const alert = screen.getByRole("alert");
+    const alert = screen.getByText(/mudou em outro aparelho/).closest<HTMLElement>("[role=alert]")!;
     expect(alert).toHaveTextContent("HGLG11 mudou em outro aparelho ou aba, e a sua mudança não foi salva.");
     expect(within(alert).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Cotas: você informou 120; está salvo 150.",
@@ -47,7 +52,36 @@ describe("AppShell: edição que não foi salva porque o fundo mudou", () => {
     ]);
     await userEvent.click(within(alert).getByRole("button", { name: "Entendi" }));
     // a região continua na página, vazia, e o foco não cai no <body>
-    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    expect(alert).toBeInTheDocument();
+    expect(alert).toBeEmptyDOMElement();
     expect(screen.getByRole("main")).toHaveFocus();
+  });
+});
+
+describe("AppShell: mudança que ainda não foi salva", () => {
+  it("oferece tentar de novo, não repete durante o envio e, ao salvar, leva o foco para a tela", async () => {
+    const retrySaves = vi.fn();
+    const failed = { saving: true, saveFailure: "network", retrySaves } as const;
+    const { rerender } = render(<Shell {...failed} />);
+    expect(screen.getByText(SAVE_WAIT_MESSAGES.network).closest("[role=alert]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Recarregar" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(retrySaves).toHaveBeenCalledOnce();
+
+    rerender(<Shell {...failed} sending />);
+    const sending = screen.getByRole("button", { name: "Tentando…" });
+    expect(sending).toHaveFocus();
+    await userEvent.click(sending);
+    expect(retrySaves).toHaveBeenCalledOnce();
+
+    rerender(<Shell />);
+    expect(screen.queryByText(SAVE_WAIT_MESSAGES.network)).toBeNull();
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("mostra o que o servidor recusou de vez, com o ticker", () => {
+    render(<Shell refusals={[tickerTakenMessage("KNRI11")]} />);
+    expect(screen.getByText(/^KNRI11 já está na sua carteira/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Recarregar" })).toBeInTheDocument();
   });
 });
