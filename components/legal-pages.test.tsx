@@ -9,4 +9,19 @@ describe("PrivacyPage", () => {
     expect(resend).toHaveTextContent("Ele recebe só o seu e-mail e o conteúdo dessas mensagens");
     expect(resend).not.toHaveTextContent(/nome/);
   });
+
+  it("descreve a contagem de e-mails por endereço e quando ela some", () => {
+    render(<PrivacyPage />);
+    const item = screen.getByText("Contagem de e-mails enviados para cada endereço:").closest("li");
+    expect(item).toHaveTextContent(/hash/);
+    expect(item).toHaveTextContent(/ou na hora, se você excluir a conta/);
+  });
+
+  it("diz que o vencido sai no primeiro login depois do prazo, como em lib/auth-cleanup.ts", () => {
+    render(<PrivacyPage />);
+    expect(screen.getByText("Limpeza automática:").closest("p")).toHaveTextContent(
+      /no máximo uma vez por hora.*no primeiro login de qualquer pessoa depois do prazo/,
+    );
+    expect(screen.queryByText(/apagad[ao]s? automaticamente|some sozinho em 1 dia/)).toBeNull();
+  });
 });

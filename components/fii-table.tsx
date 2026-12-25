@@ -380,7 +380,8 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
           <tfoot>
             <tr className="bg-sunken *:border-t *:border-line">
               <th scope="row" className="px-4 py-5 text-left text-sm font-medium text-muted">
-                Total
+                {/* a soma é sempre da carteira inteira, também com só parte dela na tela */}
+                {filter === "all" && !search ? "Total" : "Total da carteira"}
               </th>
               <td className="px-2 py-5 text-right text-sm">{formatNumber(totalShares)}</td>
               <td className="px-2 py-5" />

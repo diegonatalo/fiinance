@@ -164,15 +164,19 @@ describe("excluir a conta", () => {
     expect(users()).toHaveLength(1);
   });
 
-  it("com a senha certa, apaga a conta e o contador de gravações dela", async () => {
+  it("com a senha certa, apaga a conta, o contador de gravações e o de e-mails dela", async () => {
+    const { recipientLimitKey } = await import("@/lib/account-emails");
     const { cookie } = await signUp();
-    const counter = { key: writeLimitKey(users()[0].id), count: 3, lastRequest: 0 };
-    store.rateLimit.push({ id: counter.key, ...counter }, { id: "ip", key: "127.0.0.1/sign-in", count: 1, lastRequest: 0 });
+    const own = [writeLimitKey(users()[0].id), recipientLimitKey(users()[0].email)];
+    const other = recipientLimitKey("outra@exemplo.test");
+    for (const key of [...own, other]) store.rateLimit.push({ id: key, key, count: 3, lastRequest: 0 });
+    store.rateLimit.push({ id: "ip", key: "127.0.0.1/sign-in", count: 1, lastRequest: 0 });
     expect((await remove({ password: PASSWORD }, cookie)).status).toBe(200);
     expect(users()).toHaveLength(0);
-    // só o contador da conta sai; os limites por IP (inclusive o do próprio pedido) ficam
+    // só os contadores da conta saem; os de outras pessoas e os limites por IP (inclusive o do próprio pedido) ficam
     const keys = store.rateLimit.map((row) => row.key);
-    expect(keys).not.toContain(counter.key);
+    for (const key of own) expect(keys).not.toContain(key);
+    expect(keys).toContain(other);
     expect(keys).toContain("127.0.0.1/sign-in");
   });
 

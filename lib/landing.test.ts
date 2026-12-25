@@ -27,6 +27,11 @@ describe("landing", () => {
     expect(SEGMENTS.filter((s) => s.type === "papel")).toHaveLength(3);
   });
 
+  it("cita as mesmas empresas da política de privacidade", () => {
+    const answer = FAQ.find((f) => f.question === "Onde ficam os meus dados?")?.answer;
+    for (const company of ["Neon", "Vercel", "Resend"]) expect(answer).toContain(company);
+  });
+
   it("tem 3 passos, de 3 a 6 recursos e de 3 a 5 perguntas, sem títulos repetidos", () => {
     expect(STEPS).toHaveLength(3);
     expect(FEATURES.length).toBeGreaterThanOrEqual(3);
