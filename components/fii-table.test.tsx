@@ -87,6 +87,17 @@ describe("FiiTable", () => {
     expect(tickers()).toEqual(["MXRF11"]);
   });
 
+  it("com filtro ou busca, o rodapé diz que o total é da carteira inteira", () => {
+    const { rerender } = render(<FiiTable assets={assets} filter="all" onEdit={vi.fn()} onDelete={vi.fn()} />);
+    const total = () => within(table()).getByRole("rowheader", { name: /^Total/ });
+    expect(total()).toHaveTextContent(/^Total$/);
+    for (const props of [{ filter: "papel", query: "" }, { filter: "all", query: "knri" }] as const) {
+      rerender(<FiiTable assets={assets} {...props} onEdit={vi.fn()} onDelete={vi.fn()} />);
+      expect(total()).toHaveTextContent(/^Total da carteira$/);
+      expect(row("Total da carteira")).toHaveTextContent("R$ 1.600,00");
+    }
+  });
+
   it("os botões de ação chamam o fundo da linha", async () => {
     const { onEdit, onDelete } = setup();
     await userEvent.click(within(table()).getByRole("button", { name: "Editar KNRI11" }));
