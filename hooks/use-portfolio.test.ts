@@ -279,7 +279,7 @@ describe("usePortfolio", () => {
     expect(p.current.refusals).toEqual([]);
   });
 
-  /* ---------- Falha ao salvar (PRJ-007-A001) ---------- */
+  /* ---------- Falha ao salvar ---------- */
 
   /**
    * Servidor falso com as regras das ações de verdade. Com `offline`, a chamada nem chega;
@@ -444,7 +444,7 @@ describe("usePortfolio", () => {
     expect(rows()).toHaveLength(1);
   });
 
-  /* ---------- Ticker já salvo em outra aba (PRJ-007-A004) ---------- */
+  /* ---------- Ticker já salvo em outra aba ---------- */
 
   it("ticker já salvo em outra aba: a mensagem cita o ticker, e corrigir o ticker salva o fundo", async () => {
     const { db, p, settled } = fakeServer();
@@ -463,7 +463,7 @@ describe("usePortfolio", () => {
     expect(p.current.refusals).toEqual([tickerTakenMessage("MXRF11")]);
   });
 
-  /* ---------- Desfazer a exclusão (PRJ-007-A003) ---------- */
+  /* ---------- Desfazer a exclusão ---------- */
 
   const remove = (p: { current: ReturnType<typeof usePortfolio> }) => {
     let removed: Asset | null = null;

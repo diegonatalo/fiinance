@@ -132,7 +132,7 @@ describe.skipIf(!url)("ações dos fundos", () => {
     expect(await tickers()).toEqual([{ id: "hglg-2", ticker: "HGLG11", rating: 7 }]);
   });
 
-  it("cadastrar de novo o mesmo fundo (a resposta se perdeu) não é erro nem duplica (PRJ-007-A001)", async () => {
+  it("cadastrar de novo o mesmo fundo (a resposta se perdeu) não é erro nem duplica", async () => {
     const actions = await import("@/lib/data/actions");
     const asset: Asset = { ...hglg, id: "again", ticker: "BTLG11" };
     expect(await actions.addAsset("u", asset)).toEqual({ ok: true });
@@ -145,7 +145,7 @@ describe.skipIf(!url)("ações dos fundos", () => {
     await actions.removeAsset("u", "again");
   });
 
-  it("ticker já salvo por outra aba é recusado no cadastro e na edição, sem exceção (PRJ-007-A004)", async () => {
+  it("ticker já salvo por outra aba é recusado no cadastro e na edição, sem exceção", async () => {
     const actions = await import("@/lib/data/actions");
     const before = await tickers();
     const taken = { ok: false, conflict: "ticker-taken" };
@@ -160,7 +160,7 @@ describe.skipIf(!url)("ações dos fundos", () => {
     expect(await tickers()).toEqual(before);
   });
 
-  it("excluir devolve o fundo como estava no banco, e desfazer com ele não perde nada (PRJ-007-A003)", async () => {
+  it("excluir devolve o fundo como estava no banco, e desfazer com ele não perde nada", async () => {
     const actions = await import("@/lib/data/actions");
     const { loadPortfolio } = await import("@/lib/data/queries");
     const seen: Asset = { ...hglg, id: "undo", ticker: "VISC11" };
