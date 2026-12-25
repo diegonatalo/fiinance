@@ -123,10 +123,21 @@ describe("cadastro e edição da conta", () => {
   // 400 pelo limite, ou 404 no app que desliga o /update-user: nos dois casos, nada é gravado
   it("na edição, não grava nome grande demais nem imagem", async () => {
     const { cookie } = await signUp();
-    expect((await post("update-user", { name: "a".repeat(500_000) }, { cookie })).status).not.toBe(200);
-    await post("update-user", { image: "x".repeat(100_000) }, { cookie });
+    const headers = { cookie, [ACCOUNT_HEADER]: users()[0].id };
+    expect((await post("update-user", { name: "a".repeat(500_000) }, headers)).status).not.toBe(200);
+    await post("update-user", { image: "x".repeat(100_000) }, headers);
     expect(users()[0].name).toBe("Ana");
     expect(users()[0].image ?? null).toBeNull();
+  });
+
+  it("só muda o nome da conta da tela: uma aba de outra conta, ou que não diz qual, é recusada", async () => {
+    const { cookie } = await signUp();
+    for (const headers of [{ cookie }, { cookie, [ACCOUNT_HEADER]: "outra-conta" }]) {
+      expect(await post("update-user", { name: "Bia" }, headers)).toMatchObject({ status: 409, code: "ACCOUNT_CHANGED" });
+    }
+    expect(users()[0].name).toBe("Ana");
+    expect((await post("update-user", { name: "Bia" }, { cookie, [ACCOUNT_HEADER]: users()[0].id })).status).toBe(200);
+    expect(users()[0].name).toBe("Bia");
   });
 });
 

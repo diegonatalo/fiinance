@@ -26,7 +26,7 @@ const sizes: Record<Size, string> = {
 /** Classes do botão, também usadas em links com aparência de botão. */
 export const buttonClasses = (variant: Variant = "primary", className?: string, size: Size = "md") =>
   cn(
-    "inline-flex shrink-0 items-center justify-center gap-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex shrink-0 items-center justify-center gap-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
     variants[variant],
     sizes[size],
     className,
