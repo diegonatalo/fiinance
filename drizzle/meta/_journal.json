@@ -36,6 +36,13 @@
       "when": 1797990364197,
       "tag": "0004_average_price_precision",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798238690407,
+      "tag": "0005_single_average_price",
+      "breakpoints": true
     }
   ]
 }

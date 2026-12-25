@@ -137,7 +137,6 @@ export async function updateAsset(owner: unknown, asset: unknown, seen: unknown)
         segment: row.segment,
         risk: row.risk,
         shares: row.shares,
-        averagePriceCents: row.averagePriceCents,
         averagePriceHundredthCents: row.averagePriceHundredthCents,
         lastDividendHundredthCents: row.lastDividendHundredthCents,
         rating: row.rating,

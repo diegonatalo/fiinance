@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { migrationStatements } from "@/lib/db/migration-files";
+import { migrationFiles, migrationStatements } from "@/lib/db/migration-files";
 
 /*
  * A migração 0001 calcula a posição de cada fundo a partir das operações da versão
@@ -124,5 +124,60 @@ describe.skipIf(!url)("migrações 0001 e 0002 (posição a partir das operaçõ
       "verification",
     ]);
     expect(await asset("hglg")).toMatchObject({ shares: 15, average_price_cents: 11000 });
+  });
+});
+
+describe.skipIf(!url)("migração 0005 (um só preço médio, com as 4 casas)", () => {
+  const priceSchema = `${schema}_price`;
+  const db = new Client({ connectionString: url });
+
+  beforeAll(async () => {
+    await db.connect();
+    await db.query("BEGIN");
+    await db.query(`CREATE SCHEMA "${priceSchema}"`);
+    await db.query(`SET LOCAL search_path TO "${priceSchema}"`);
+    const files = migrationFiles();
+    const target = files.findIndex((file) => file.startsWith("0005_"));
+    for (const file of files.slice(0, target)) {
+      for (const sql of migrationStatements(file, priceSchema)) await db.query(sql);
+    }
+    await db.query(`INSERT INTO "user" (id, name, email) VALUES ('u', 'Pessoa', 'p@exemplo.test')`);
+    await db.query(`
+      INSERT INTO assets (user_id, id, ticker, type, average_price_cents, average_price_hundredth_cents) VALUES
+        ('u', 'old', 'HGLG11', 'tijolo', 10150, NULL),
+        ('u', 'empty', 'KNRI11', 'tijolo', 0, NULL),
+        ('u', 'precise', 'MXRF11', 'papel', 934, 93367),
+        -- meio centavo: 9,3350 vira 934 centavos, no banco e no app
+        ('u', 'half', 'KNCR11', 'papel', 934, 93350),
+        -- a versão que só conhecia os centavos gravou por último
+        ('u', 'stale', 'VISC11', 'tijolo', 950, 93367),
+        ('u', 'highest', 'BRCR11', 'tijolo', 100000000, NULL)`);
+    for (const sql of migrationStatements(files[target], priceSchema)) await db.query(sql);
+  });
+
+  afterAll(async () => {
+    await db.query("ROLLBACK");
+    await db.end();
+  });
+
+  it("preenche o que só existia em centavos e mantém o preço que o app mostrava", async () => {
+    const { rows } = await db.query(`SELECT id, average_price_hundredth_cents AS price FROM assets`);
+    // o pg devolve bigint como texto
+    expect(Object.fromEntries(rows.map((row) => [row.id, Number(row.price)]))).toEqual({
+      old: 1_015_000,
+      empty: 0,
+      precise: 93_367,
+      half: 93_350,
+      stale: 95_000,
+      highest: 10_000_000_000,
+    });
+  });
+
+  it("não aceita mais um fundo sem o preço médio", async () => {
+    await db.query("SAVEPOINT missing_price");
+    await expect(
+      db.query(`INSERT INTO assets (user_id, id, ticker, type) VALUES ('u', 'none', 'XPML11', 'tijolo')`),
+    ).rejects.toMatchObject({ code: "23502" });
+    await db.query("ROLLBACK TO SAVEPOINT missing_price");
   });
 });

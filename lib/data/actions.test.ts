@@ -211,8 +211,8 @@ describe.skipIf(!url)("ações dos fundos", () => {
 
   it("edita um fundo de papel antigo, sem perfil de risco", async () => {
     await client.query(
-      `INSERT INTO assets (user_id, id, ticker, type, shares, average_price_cents, last_dividend_hundredth_cents, rating)
-       VALUES ('u', 'legacy', 'MXRF11', 'papel', 10, 980, 0, 5)`,
+      `INSERT INTO assets (user_id, id, ticker, type, shares, average_price_hundredth_cents, last_dividend_hundredth_cents, rating)
+       VALUES ('u', 'legacy', 'MXRF11', 'papel', 10, 98000, 0, 5)`,
     );
     const actions = await import("@/lib/data/actions");
     const { loadPortfolio } = await import("@/lib/data/queries");
@@ -272,19 +272,7 @@ describe.skipIf(!url)("ações dos fundos", () => {
     await actions.addAsset("u", { ...hglg, id: "highest", ticker: "BRCR11", averagePrice: 1_000_000 });
     expect(await averagePrice("highest")).toBe(1_000_000);
     await actions.removeAsset("u", "highest");
-  });
-
-  it("durante o deploy, vale o que a versão anterior gravou só em centavos", async () => {
-    // o cadastro da versão anterior não conhece a coluna nova
-    await client.query(
-      `INSERT INTO assets (user_id, id, ticker, type, segment, shares, average_price_cents, last_dividend_hundredth_cents, rating)
-       VALUES ('u', 'old', 'BTLG11', 'tijolo', 'logístico', 10, 10150, 0, 5)`,
-    );
-    expect(await averagePrice("old")).toBe(101.5);
-    // nem a edição: o preço preciso do fundo fica velho e deixa de valer
-    await client.query(`UPDATE assets SET average_price_cents = 950 WHERE user_id = 'u' AND id = 'precise'`);
-    expect(await averagePrice("precise")).toBe(9.5);
-    await client.query(`DELETE FROM assets WHERE user_id = 'u' AND id IN ('old', 'precise')`);
+    await actions.removeAsset("u", "precise");
   });
 
   /* ---------- Limite de fundos (FIN-05) ---------- */
@@ -295,7 +283,7 @@ describe.skipIf(!url)("ações dos fundos", () => {
     const actions = await import("@/lib/data/actions");
     // enche a carteira da conta "v" direto no banco
     await client.query(
-      `INSERT INTO assets (user_id, id, ticker, type, risk, shares, average_price_cents, last_dividend_hundredth_cents, rating)
+      `INSERT INTO assets (user_id, id, ticker, type, risk, shares, average_price_hundredth_cents, last_dividend_hundredth_cents, rating)
        SELECT 'v', 'f' || n, 'FILL' || lpad((n % 100)::text, 2, '0') || CASE WHEN n >= 100 THEN 'B' ELSE '' END,
               'papel', 'High Grade', 0, 0, 0, 5
        FROM generate_series(1, $1) AS n`,
