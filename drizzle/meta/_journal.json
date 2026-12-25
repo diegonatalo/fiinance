@@ -43,6 +43,13 @@
       "when": 1798238690407,
       "tag": "0005_single_average_price",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798238807791,
+      "tag": "0006_drop_rounded_average_price",
+      "breakpoints": true
     }
   ]
 }

@@ -180,4 +180,13 @@ describe.skipIf(!url)("migração 0005 (um só preço médio, com as 4 casas)", 
     ).rejects.toMatchObject({ code: "23502" });
     await db.query("ROLLBACK TO SAVEPOINT missing_price");
   });
+
+  // por último: a inserção acima ainda roda no formato da 0005
+  it("a migração 0006 apaga a coluna arredondada e mantém o preço médio", async () => {
+    const drop = migrationFiles().find((file) => file.startsWith("0006_"))!;
+    for (const sql of migrationStatements(drop, priceSchema)) await db.query(sql);
+    const { rows } = await db.query(`SELECT * FROM assets WHERE id = 'old'`);
+    expect(rows[0]).not.toHaveProperty("average_price_cents");
+    expect(Number(rows[0].average_price_hundredth_cents)).toBe(1_015_000);
+  });
 });
