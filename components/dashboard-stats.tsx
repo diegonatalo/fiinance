@@ -6,6 +6,8 @@ import { formatBRL, formatNumber, formatPct } from "@/lib/format";
 import type { PositionRow, Summary } from "@/lib/summary";
 
 type DashboardStatsProps = {
+  /** quantos fundos há na carteira, com ou sem cotas */
+  fundCount: number;
   summary: Summary;
   /** quanto do total está em papel, em % */
   paperShare: number;
@@ -29,9 +31,9 @@ const Tile = ({ label, value, note, accent }: { label: string; value: ReactNode;
 );
 
 /** Indicadores do topo do painel: o total investido em destaque e os proventos esperados. */
-export const DashboardStats = ({ summary, paperShare, behind }: DashboardStatsProps) => {
+export const DashboardStats = ({ fundCount, summary, paperShare, behind }: DashboardStatsProps) => {
   const funds = `${formatNumber(summary.activeAssets)} ${summary.activeAssets === 1 ? "fundo" : "fundos"}`;
-  const empty = summary.activeAssets === 0 && summary.totalShares === 0;
+  const noShares = summary.activeAssets === 0;
   return (
     <section aria-label="Resumo" className="flex flex-col gap-3">
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
@@ -45,7 +47,7 @@ export const DashboardStats = ({ summary, paperShare, behind }: DashboardStatsPr
             <span className="flex-1 bg-hero-brick" />
           </dd>
           <dd className="text-xs text-hero-muted tabular-nums">
-            Papel {formatPct(paperShare)} · Tijolo {formatPct(empty ? 0 : 100 - paperShare)} · {funds}
+            Papel {formatPct(paperShare)} · Tijolo {formatPct(noShares ? 0 : 100 - paperShare)} · {funds}
           </dd>
         </div>
         <Tile label="Proventos esperados" value={formatBRL(summary.expectedIncome)} note="por mês, pelo último rendimento" accent />
@@ -53,15 +55,25 @@ export const DashboardStats = ({ summary, paperShare, behind }: DashboardStatsPr
         <Tile label="Yield on cost" value={formatPct(summary.yieldOnCost, 2)} note="ao ano, sobre o preço médio" />
         <Tile
           label="Mais abaixo da meta"
-          value={behind ? behind.asset.ticker : "Nenhum"}
-          note={behind ? `${formatPct(behind.weight)} da carteira · meta ${formatPct(behind.target)}` : "todos na meta ou acima"}
+          value={behind ? behind.asset.ticker : fundCount === 0 ? "—" : "Nenhum"}
+          note={
+            behind
+              ? `${formatPct(behind.weight)} da carteira · meta ${formatPct(behind.target)}`
+              : fundCount === 0
+                ? "sem fundos na carteira"
+                : "todos na meta ou acima"
+          }
         />
       </dl>
-      {empty && (
+      {noShares && (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-dashed border-line-strong p-6">
-          <p className="text-[15px] text-fg-soft">Sua carteira está vazia. Cadastre o primeiro fundo para ver o painel.</p>
+          <p className="text-[15px] text-fg-soft">
+            {fundCount === 0
+              ? "Sua carteira está vazia. Cadastre o primeiro fundo para ver o painel."
+              : "Seus fundos ainda estão sem cotas. Informe as cotas e o preço médio para ver o painel."}
+          </p>
           <Link href="/app/carteira" className={buttonClasses()}>
-            Cadastrar fundo
+            {fundCount === 0 ? "Cadastrar fundo" : "Informar as cotas"}
           </Link>
         </div>
       )}

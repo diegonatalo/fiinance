@@ -1,10 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { formatBRL } from "@/lib/format";
 import type { Asset } from "@/types/fii";
 import { AveragePriceCalc } from "./average-price-calculator";
+import { CalculatorsPage } from "./calculators-page";
 import { MagicNumberCalc } from "./magic-number-calculator";
+import { ToastProvider } from "./toast-provider";
+import { usePortfolio, type Persistence } from "@/hooks/use-portfolio";
+import { PortfolioContext } from "@/hooks/use-portfolio-context";
+import { SAVED } from "@/lib/data/save-result";
 
 const field = (label: string) => screen.getByLabelText(new RegExp(`^${label}`));
 
@@ -25,7 +30,7 @@ const hglg: Asset = {
 
 describe("AveragePriceCalc", () => {
   it("sem carteira, pede a posição e mostra o novo preço médio caindo", async () => {
-    render(<AveragePriceCalc assets={[]} onRecord={vi.fn()} />);
+    render(<AveragePriceCalc assets={[]} onRecord={() => true} />);
     expect(screen.getByText(/Preencha sua posição atual e a compra/)).toBeInTheDocument();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     await userEvent.type(field("Cotas atuais"), "10");
@@ -42,7 +47,7 @@ describe("AveragePriceCalc", () => {
   });
 
   it("começa pelo primeiro fundo da carteira e permite aplicar a compra", async () => {
-    const onRecord = vi.fn();
+    const onRecord = vi.fn(() => true);
     render(<AveragePriceCalc assets={[hglg]} onRecord={onRecord} />);
     expect(field("Fundo")).toHaveValue("a");
     expect(screen.queryByLabelText(/^Cotas atuais/)).toBeNull();
@@ -55,7 +60,7 @@ describe("AveragePriceCalc", () => {
   });
 
   it("mostra o novo preço médio com as 4 casas que vão para o fundo", async () => {
-    render(<AveragePriceCalc assets={[{ ...hglg, shares: 10_000, averagePrice: 9.3 }]} onRecord={vi.fn()} />);
+    render(<AveragePriceCalc assets={[{ ...hglg, shares: 10_000, averagePrice: 9.3 }]} onRecord={() => true} />);
     await userEvent.type(field("Cotas compradas"), "5.000");
     await userEvent.type(field("Preço por cota"), "9,41");
     expect(screen.getByText("R$ 9,3367")).toBeInTheDocument();
@@ -63,7 +68,7 @@ describe("AveragePriceCalc", () => {
   });
 
   it("não deixa aplicar uma compra que passa do limite de cotas e explica por quê", async () => {
-    const onRecord = vi.fn();
+    const onRecord = vi.fn(() => true);
     render(<AveragePriceCalc assets={[{ ...hglg, shares: 9_999_995 }]} onRecord={onRecord} />);
     await userEvent.type(field("Cotas compradas"), "10");
     await userEvent.type(field("Preço por cota"), "12");
@@ -72,21 +77,89 @@ describe("AveragePriceCalc", () => {
     expect(onRecord).not.toHaveBeenCalled();
   });
 
-  it("cotas fracionadas não podem ser aplicadas, e a tela explica por quê (FIN-15)", async () => {
-    render(<AveragePriceCalc assets={[hglg]} onRecord={vi.fn()} />);
-    await userEvent.type(field("Cotas compradas"), "1,5");
+  it.each(["-3", "1,5", "abc"])("compra de %s cotas mostra o erro no campo e nenhum resultado (FIN-15)", async (text) => {
+    render(<AveragePriceCalc assets={[hglg]} onRecord={() => true} />);
     await userEvent.type(field("Preço por cota"), "12");
-    expect(screen.queryByRole("button", { name: /Aplicar esta compra/ })).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent(/com cotas inteiras/);
+    await userEvent.type(field("Cotas compradas"), text);
+    expect(field("Cotas compradas")).toHaveAccessibleDescription("Use um número inteiro");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.getByText(/Preencha a compra/)).toBeInTheDocument();
+  });
+
+  it("cotas atuais inválidas mostram o erro; em branco valem zero", async () => {
+    render(<AveragePriceCalc assets={[]} onRecord={() => true} />);
+    await userEvent.type(field("Preço médio atual"), "10");
+    await userEvent.type(field("Cotas compradas"), "10");
+    await userEvent.type(field("Preço por cota"), "8");
+    expect(screen.getByRole("status")).toHaveTextContent(`Novo preço médio: ${brl(8)}`);
+    await userEvent.type(field("Cotas atuais"), "-5");
+    expect(field("Cotas atuais")).toHaveAccessibleDescription("Use um número inteiro");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("comprar pelo preço médio atual não muda nada, e a tela diz isso", async () => {
+    render(<AveragePriceCalc assets={[{ ...hglg, shares: 100 }]} onRecord={() => true} />);
+    await userEvent.type(field("Cotas compradas"), "10");
+    await userEvent.type(field("Preço por cota"), "10");
+    expect(screen.getByText("não muda")).toBeInTheDocument();
+    expect(screen.queryByText(/[▲▼]/)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(`Novo preço médio: ${brl(10)}, não muda.`);
+  });
+
+  it("variação de menos de um centavo aparece com 4 casas, e não como R$ 0,00", async () => {
+    render(<AveragePriceCalc assets={[{ ...hglg, shares: 1000 }]} onRecord={() => true} />);
+    await userEvent.type(field("Cotas compradas"), "1");
+    await userEvent.type(field("Preço por cota"), "12");
+    // (1.000 × 10 + 12) ÷ 1.001 = 10,0020
+    expect(screen.getByText(/▲ sobe R\$ 0,002 · \+0,02%/)).toBeInTheDocument();
   });
 
   it("não arredonda o preço da compra: pede no máximo 2 casas (FIN-15)", async () => {
-    render(<AveragePriceCalc assets={[hglg]} onRecord={vi.fn()} />);
+    render(<AveragePriceCalc assets={[hglg]} onRecord={() => true} />);
     await userEvent.type(field("Cotas compradas"), "10");
     await userEvent.type(field("Preço por cota"), "9,305");
     expect(field("Preço por cota")).toHaveAccessibleDescription("Use no máximo 2 casas decimais");
     expect(screen.queryByRole("button", { name: /Aplicar esta compra/ })).toBeNull();
     expect(screen.getByText(/Preencha a compra/)).toBeInTheDocument();
+  });
+});
+
+describe("CalculatorsPage: aplicar a compra", () => {
+  const Page = ({ persistence }: { persistence: Persistence }) => (
+    <ToastProvider>
+      <PortfolioContext value={usePortfolio({ assets: [{ ...hglg, shares: 100 }] }, persistence)}>
+        <CalculatorsPage />
+      </PortfolioContext>
+    </ToastProvider>
+  );
+  const setup = async () => {
+    const save = vi.fn(async () => SAVED);
+    const updateAsset = vi.fn<Persistence["updateAsset"]>(async () => SAVED);
+    render(<Page persistence={{ addAsset: save, updateAsset, removeAsset: save, restoreAsset: save }} />);
+    await userEvent.type(field("Cotas compradas"), "10");
+    await userEvent.type(field("Preço por cota"), "12");
+    return updateAsset;
+  };
+
+  it("o duplo clique aplica uma compra só, limpa os campos e leva o foco ao \"Desfazer\"", async () => {
+    const updateAsset = await setup();
+    await userEvent.dblClick(screen.getByRole("button", { name: /Aplicar esta compra/ }));
+    expect(updateAsset).toHaveBeenCalledOnce();
+    // 100 × 10,00 + 10 × 12,00 = 1.120 ÷ 110
+    expect(updateAsset.mock.calls[0][0]).toMatchObject({ shares: 110, averagePrice: 10.1818 });
+    expect(field("Cotas compradas")).toHaveValue("");
+    expect(field("Preço por cota")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Desfazer" })).toHaveFocus();
+  });
+
+  it("desfazer devolve as cotas e o preço médio de antes, e o foco volta ao campo", async () => {
+    const updateAsset = await setup();
+    await userEvent.click(screen.getByRole("button", { name: /Aplicar esta compra/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    await waitFor(() => expect(updateAsset).toHaveBeenCalledTimes(2));
+    expect(updateAsset.mock.calls[1][0]).toEqual({ ...hglg, shares: 100 });
+    expect(screen.getAllByText(/HGLG11 · 100 cotas a/)[0]).toBeInTheDocument();
+    await waitFor(() => expect(field("Cotas compradas")).toHaveFocus());
   });
 });
 
@@ -113,6 +186,18 @@ describe("MagicNumberCalc", () => {
     await userEvent.clear(field("Provento por cota"));
     await userEvent.type(field("Provento por cota"), "0");
     expect(field("Provento por cota")).toHaveAccessibleDescription("Informe um valor maior que zero");
+  });
+
+  it.each(["-5", "1,5", "abc"])("com %s nas cotas, mostra o erro e nenhum resultado", async (text) => {
+    render(<MagicNumberCalc assets={[]} />);
+    await userEvent.type(field("Provento por cota"), "1");
+    await userEvent.type(field("Preço da cota"), "100");
+    // em branco vale zero
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+    await userEvent.type(field("Cotas que você já possui"), text);
+    expect(field("Cotas que você já possui")).toHaveAccessibleDescription("Use um número inteiro");
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("recusa \"1.100\" como provento em vez de ler mil e cem (FIN-14)", async () => {

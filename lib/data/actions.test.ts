@@ -21,7 +21,7 @@ const testSchema = `actions_test_${Date.now().toString(36)}`;
 const shared = vi.hoisted(() => ({
   db: null as unknown as { transaction: unknown },
   /** a conta "logada" nas ações */
-  userId: "u",
+  userId: "u" as string | null,
   /** a transação das ações vira um savepoint dentro da transação do teste */
   savepoint: null as unknown as <T>(run: () => Promise<T>) => Promise<T>,
 }));
@@ -29,7 +29,7 @@ const shared = vi.hoisted(() => ({
 // account-rate-limit.ts é server-only
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/session", () => ({
-  getCurrentUser: async () => ({ id: shared.userId, name: "Pessoa", email: `${shared.userId}@exemplo.test` }),
+  getCurrentUser: async () => shared.userId && ({ id: shared.userId, name: "Pessoa", email: `${shared.userId}@exemplo.test` }),
 }));
 // `db` aponta para a conexão do teste, aberta só no beforeAll. Um `db.transaction`
 // de verdade mandaria COMMIT e gravaria o schema do teste no banco.
@@ -132,6 +132,54 @@ describe.skipIf(!url)("ações dos fundos", () => {
     expect(await tickers()).toEqual([{ id: "hglg-2", ticker: "HGLG11", rating: 7 }]);
   });
 
+  it("cadastrar de novo o mesmo fundo (a resposta se perdeu) não é erro nem duplica", async () => {
+    const actions = await import("@/lib/data/actions");
+    const asset: Asset = { ...hglg, id: "again", ticker: "BTLG11" };
+    expect(await actions.addAsset("u", asset)).toEqual({ ok: true });
+    expect(await actions.addAsset("u", asset)).toEqual({ ok: true });
+    expect((await tickers()).filter((row) => row.ticker === "BTLG11")).toHaveLength(1);
+    // outro aparelho mudou o fundo entre os dois envios: fica o que está salvo
+    const other: Asset = { ...asset, shares: 60 };
+    await actions.updateAsset("u", other, asset);
+    expect(await actions.addAsset("u", asset)).toEqual({ ok: false, conflict: "changed", current: other });
+    await actions.removeAsset("u", "again");
+  });
+
+  it("ticker já salvo por outra aba é recusado no cadastro e na edição, sem exceção", async () => {
+    const actions = await import("@/lib/data/actions");
+    const before = await tickers();
+    const taken = { ok: false, conflict: "ticker-taken" };
+    // "hglg-2" já é HGLG11
+    expect(await actions.addAsset("u", { ...hglg, id: "dup" })).toEqual(taken);
+    expect(await tickers()).toEqual(before);
+    const knri: Asset = { ...hglg, id: "dup", ticker: "KNRI11" };
+    await actions.addAsset("u", knri);
+    expect(await actions.updateAsset("u", { ...knri, ticker: "HGLG11" }, knri)).toEqual(taken);
+    expect(await actions.updateAsset("u", { ...knri, ticker: "XPML11" }, knri)).toEqual({ ok: true });
+    await actions.removeAsset("u", "dup");
+    expect(await tickers()).toEqual(before);
+  });
+
+  it("excluir devolve o fundo como estava no banco, e desfazer com ele não perde nada", async () => {
+    const actions = await import("@/lib/data/actions");
+    const { loadPortfolio } = await import("@/lib/data/queries");
+    const seen: Asset = { ...hglg, id: "undo", ticker: "VISC11" };
+    const other: Asset = { ...seen, shares: 60, averagePrice: 158.3333 };
+    await actions.addAsset("u", seen);
+    await actions.updateAsset("u", other, seen);
+    expect(await actions.removeAsset("u", "undo")).toEqual({ ok: true, removed: other });
+    // a exclusão repetida não acha mais nada
+    expect(await actions.removeAsset("u", "undo")).toEqual({ ok: true });
+    expect(await actions.restoreAsset("u", other)).toEqual({ ok: true });
+    expect((await loadPortfolio("u")).assets.find((asset) => asset.id === "undo")).toEqual(other);
+    await actions.removeAsset("u", "undo");
+
+    // um fundo de papel antigo, sem perfil de risco, também volta
+    const legacy: Asset = { ...seen, type: "papel", segment: null, risk: null };
+    expect(await actions.restoreAsset("u", legacy)).toEqual({ ok: true });
+    expect(await actions.removeAsset("u", "undo")).toEqual({ ok: true, removed: legacy });
+  });
+
   /* ---------- O fundo mudou em outro aparelho ---------- */
 
   it("a tela velha não grava por cima da posição salva em outro aparelho, e recebe o que está salvo", async () => {
@@ -193,15 +241,19 @@ describe.skipIf(!url)("ações dos fundos", () => {
     expect(await tickers("v")).toEqual([]);
   });
 
-  it("a ação recusa quando a tela é de outra conta, sem gravar nada", async () => {
+  it("a ação recusa quando a tela é de outra conta ou a sessão acabou, sem gravar nada", async () => {
     const actions = await import("@/lib/data/actions");
     const before = await tickers("u");
     shared.userId = "v";
     const other = { ...hglg, id: "hglg-x", ticker: "XPML11" };
-    await expect(actions.addAsset("u", other)).rejects.toThrow("Outra conta entrou neste navegador.");
-    await expect(actions.updateAsset("u", { ...hglg, id: "hglg-2", rating: 1 }, { ...hglg, id: "hglg-2" })).rejects.toThrow();
-    await expect(actions.removeAsset("u", "hglg-2")).rejects.toThrow();
-    await expect(actions.restoreAsset("u", other)).rejects.toThrow();
+    const signedOut = { ok: false, conflict: "signed-out" };
+    for (const session of ["v", null]) {
+      shared.userId = session;
+      expect(await actions.addAsset("u", other)).toEqual(signedOut);
+      expect(await actions.updateAsset("u", { ...hglg, id: "hglg-2", rating: 1 }, { ...hglg, id: "hglg-2" })).toEqual(signedOut);
+      expect(await actions.removeAsset("u", "hglg-2")).toEqual(signedOut);
+      expect(await actions.restoreAsset("u", other)).toEqual(signedOut);
+    }
     expect(await tickers("u")).toEqual(before);
     expect(await tickers("v")).toEqual([]);
   });
@@ -306,7 +358,7 @@ describe.skipIf(!url)("ações dos fundos", () => {
     expect((await counter("u"))?.count).toBe(WRITE_RATE.max + 4);
     // a outra conta continua gravando
     shared.userId = "v";
-    expect(await actions.removeAsset("v", "last")).toEqual({ ok: true });
+    expect(await actions.removeAsset("v", "last")).toMatchObject({ ok: true, removed: { id: "last" } });
     // passada a janela, a conta volta a gravar
     await client.query(`UPDATE rate_limit SET last_request = $2 WHERE key = $1`, [
       writeLimitKey("u"),

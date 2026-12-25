@@ -10,6 +10,7 @@ import { loadPortfolio } from "./queries";
 import { normalizeAsset, normalizeSeenAsset, validId } from "@/lib/schema";
 import { LIMITS } from "@/lib/validation";
 import { WRITE_RATE, writeLimitKey } from "@/lib/write-rate";
+import type { Asset } from "@/types/fii";
 import { assetFromRow, assetToRow, sameAsset } from "./rows";
 import { SAVED, type SaveResult } from "./save-result";
 
@@ -23,18 +24,20 @@ import { SAVED, type SaveResult } from "./save-result";
  *
  * O primeiro argumento é a conta para a qual a tela foi carregada. Ele não dá
  * acesso a nada: só faz a ação recusar quando outra conta entrou em outra aba,
- * em vez de gravar os dados de uma pessoa na conta da outra.
+ * em vez de gravar os dados de uma pessoa na conta da outra. As gravações devolvem
+ * "signed-out", e a tela guarda a mudança até a pessoa entrar de novo.
+ *
+ * A tela reenvia a mesma gravação quando a resposta se perdeu: repetir qualquer uma delas
+ * não grava duas vezes nem passa por cima do que mudou depois.
  */
 
-async function requireUser(owner: unknown) {
+/** A pessoa logada, se for a conta da tela; null se a sessão acabou ou outra conta entrou. */
+async function currentOwner(owner: unknown) {
   const user = await getCurrentUser();
-  if (!user) throw new Error("Sessão expirada. Entre de novo.");
-  if (user.id !== owner) throw new Error("Outra conta entrou neste navegador.");
-  return user;
+  return user && user.id === owner ? user : null;
 }
 
-const requireUserId = async (owner: unknown) => (await requireUser(owner)).id;
-
+const SIGNED_OUT: SaveResult = { ok: false, conflict: "signed-out" };
 const BUSY: SaveResult = { ok: false, conflict: "busy" };
 
 /** Conta uma gravação da conta e diz se ela ainda cabe em `WRITE_RATE`. */
@@ -48,6 +51,7 @@ function valid<T>(value: T | null | undefined): T {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const LIMIT_REACHED: SaveResult = { ok: false, conflict: "limit" };
+const TICKER_TAKEN: SaveResult = { ok: false, conflict: "ticker-taken" };
 
 /**
  * Quantos fundos a pessoa tem, com a linha dela em `user` travada até o fim da
@@ -61,40 +65,70 @@ async function lockAndCountAssets(tx: Tx, userId: string) {
   return total;
 }
 
+/**
+ * Põe o fundo na carteira. Se ele já está lá (o mesmo id: a resposta do primeiro envio se
+ * perdeu, ou um clique repetido), não grava de novo; se já mudou depois disso, devolve o que
+ * está salvo. Recusa quando o ticker é de outro fundo ou a carteira está cheia.
+ */
+const insertAsset = (userId: string, asset: Asset) =>
+  db.transaction(async (tx): Promise<SaveResult> => {
+    const row = assetToRow(userId, asset);
+    const room = (await lockAndCountAssets(tx, userId)) < LIMITS.assetsPerUser;
+    if (room) {
+      const inserted = await tx.insert(assets).values(row).onConflictDoNothing().returning({ id: assets.id });
+      if (inserted.length > 0) return SAVED;
+    }
+    const [same] = await tx
+      .select()
+      .from(assets)
+      .where(and(eq(assets.userId, userId), eq(assets.id, row.id)));
+    if (!same) return room ? TICKER_TAKEN : LIMIT_REACHED;
+    const current = assetFromRow(same);
+    return sameAsset(current, asset) ? SAVED : { ok: false, conflict: "changed", current };
+  });
+
 /* ---------- Fundos ---------- */
 
-/** Cadastra o fundo; recusa quando a carteira já tem `LIMITS.assetsPerUser` fundos. */
+/** Cadastra o fundo; recusa quando o ticker já existe ou a carteira já tem `LIMITS.assetsPerUser` fundos. */
 export async function addAsset(owner: unknown, asset: unknown): Promise<SaveResult> {
-  const userId = await requireUserId(owner);
+  const userId = (await currentOwner(owner))?.id;
+  if (!userId) return SIGNED_OUT;
   if (!(await countWrite(userId))) return BUSY;
-  const row = assetToRow(userId, valid(normalizeAsset(asset)));
-  return db.transaction(async (tx) => {
-    if ((await lockAndCountAssets(tx, userId)) >= LIMITS.assetsPerUser) return LIMIT_REACHED;
-    await tx.insert(assets).values(row);
-    return SAVED;
-  });
+  return insertAsset(userId, valid(normalizeAsset(asset)));
 }
 
 /**
  * Grava o fundo editado, só se ele ainda é o que a tela leu (`seen`). Se mudou em outro
- * aparelho ou aba, não grava e devolve o que está salvo; se foi excluído, avisa. Compara o
+ * aparelho ou aba, não grava e devolve o que está salvo; se foi excluído ou o ticker novo já é
+ * de outro fundo, avisa. Compara o
  * conteúdo, e não uma versão, porque uma versão não contaria o que a versão anterior do app
  * grava durante o deploy. A linha fica travada, para duas edições ao mesmo tempo não passarem juntas.
  */
 export async function updateAsset(owner: unknown, asset: unknown, seen: unknown): Promise<SaveResult> {
-  const userId = await requireUserId(owner);
+  const userId = (await currentOwner(owner))?.id;
+  if (!userId) return SIGNED_OUT;
   if (!(await countWrite(userId))) return BUSY;
   const edited = valid(normalizeAsset(asset));
   const before = valid(normalizeSeenAsset(seen));
   const row = assetToRow(userId, edited);
   const target = and(eq(assets.userId, userId), eq(assets.id, row.id));
+  const newTicker = edited.ticker !== before.ticker;
   return db.transaction(async (tx): Promise<SaveResult> => {
+    // quem cadastra trava a mesma linha: ninguém pega o ticker novo entre a conferência e a gravação
+    if (newTicker) await lockAndCountAssets(tx, userId);
     const [stored] = await tx.select().from(assets).where(target).for("update");
     if (!stored) return { ok: false, conflict: "not-found" };
     const current = assetFromRow(stored);
     // a mesma edição enviada de novo (a resposta da primeira se perdeu) já está salva
     if (sameAsset(current, edited)) return SAVED;
     if (!sameAsset(current, before)) return { ok: false, conflict: "changed", current };
+    if (newTicker) {
+      const taken = await tx
+        .select({ id: assets.id })
+        .from(assets)
+        .where(and(eq(assets.userId, userId), eq(assets.ticker, row.ticker)));
+      if (taken.length > 0) return TICKER_TAKEN;
+    }
     await tx
       .update(assets)
       .set({
@@ -113,36 +147,27 @@ export async function updateAsset(owner: unknown, asset: unknown, seen: unknown)
   });
 }
 
-/** Apaga o fundo. */
+/** Apaga o fundo e o devolve como estava no banco, que pode não ser o que a tela mostrava. */
 export async function removeAsset(owner: unknown, id: unknown): Promise<SaveResult> {
-  const userId = await requireUserId(owner);
+  const userId = (await currentOwner(owner))?.id;
+  if (!userId) return SIGNED_OUT;
   if (!(await countWrite(userId))) return BUSY;
-  await db.delete(assets).where(and(eq(assets.userId, userId), eq(assets.id, valid(validId(id)))));
-  return SAVED;
+  const [row] = await db
+    .delete(assets)
+    .where(and(eq(assets.userId, userId), eq(assets.id, valid(validId(id)))))
+    .returning();
+  return row ? { ok: true, removed: assetFromRow(row) } : SAVED;
 }
 
 /**
- * "Desfazer" a exclusão: devolve o fundo como estava. Se o mesmo fundo já voltou
- * (clique repetido), está tudo certo; se o ticker foi cadastrado de novo como outro
- * fundo, ou a carteira encheu enquanto isso, avisa em vez de sumir em silêncio.
+ * "Desfazer" a exclusão: devolve o fundo como estava, inclusive um antigo que o cadastro de
+ * hoje recusaria (papel sem perfil de risco), por isso valida como o que a tela leu.
  */
 export async function restoreAsset(owner: unknown, asset: unknown): Promise<SaveResult> {
-  const userId = await requireUserId(owner);
+  const userId = (await currentOwner(owner))?.id;
+  if (!userId) return SIGNED_OUT;
   if (!(await countWrite(userId))) return BUSY;
-  const row = assetToRow(userId, valid(normalizeAsset(asset)));
-  return db.transaction(async (tx) => {
-    const room = (await lockAndCountAssets(tx, userId)) < LIMITS.assetsPerUser;
-    if (room) {
-      const inserted = await tx.insert(assets).values(row).onConflictDoNothing().returning({ id: assets.id });
-      if (inserted.length > 0) return SAVED;
-    }
-    const [same] = await tx
-      .select({ id: assets.id })
-      .from(assets)
-      .where(and(eq(assets.userId, userId), eq(assets.id, row.id)));
-    if (same) return SAVED;
-    return room ? { ok: false, conflict: "ticker-taken" } : LIMIT_REACHED;
-  });
+  return insertAsset(userId, valid(normalizeSeenAsset(asset)));
 }
 
 /* ---------- Seus dados ---------- */
@@ -152,7 +177,8 @@ export async function restoreAsset(owner: unknown, asset: unknown): Promise<Save
  * como estão na tela, para o arquivo não perder uma gravação que falhou.
  */
 export async function exportMyData(owner: unknown): Promise<AccountExport> {
-  const user = await requireUser(owner);
+  const user = await currentOwner(owner);
+  if (!user) throw new Error("A conta da tela não está mais aberta neste navegador.");
   const { assets } = await loadPortfolio(user.id);
   return accountExport(user, assets, new Date());
 }

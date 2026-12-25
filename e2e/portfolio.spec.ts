@@ -87,6 +87,7 @@ test("aplicar a compra simulada atualiza a posição do fundo", async ({ page })
   await main.getByRole("textbox", { name: /^Preço por cota/ }).first().fill("12");
   await main.getByRole("button", { name: "Aplicar esta compra ao fundo" }).click();
   await expect(page.getByText("HGLG11: 20 cotas a R$ 11,00")).toBeVisible();
+  await expect(main.getByRole("textbox", { name: /^Cotas compradas/ }).first()).toHaveValue("");
   await saved(page);
   await page.goto("/app/carteira");
   await expect(assetRow(page, "HGLG11")).toContainText("R$ 220,00");
@@ -165,4 +166,63 @@ test("desfazer depois de o ticker voltar em outra aba avisa que não deu", async
   await expect(page.getByRole("alert").filter({ hasText: "Não deu para desfazer" })).toBeVisible();
   await page.reload();
   await expect(assetRow(page, "HGLG11")).toContainText("R$ 800,00");
+});
+
+test("o que não foi salvo sem conexão fica na tela e é salvo quando ela volta, ou pelo botão", async ({ page }) => {
+  await addFii(page, "HGLG11", "10", "150,00");
+  await saved(page);
+  const alert = page.getByRole("alert").filter({ hasText: "Não foi possível salvar as últimas mudanças" });
+
+  await page.context().setOffline(true);
+  await addFii(page, "KNRI11", "5", "100,00");
+  await expect(alert).toBeVisible();
+  await page.context().setOffline(false);
+  await saved(page);
+  await expect(alert).toHaveCount(0);
+
+  // o servidor grava, mas a resposta não chega: tentar de novo não duplica nem dá erro
+  await page.route("**/app/carteira", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await route.fetch();
+    await route.abort();
+  });
+  await addFii(page, "XPML11", "20", "100,00");
+  await expect(alert).toBeVisible();
+  await page.unroute("**/app/carteira");
+  await alert.getByRole("button", { name: "Tentar de novo" }).click();
+  await saved(page);
+  await expect(alert).toHaveCount(0);
+  await expect(page.locator("main#conteudo")).toBeFocused();
+
+  await page.reload();
+  await expect(assetRow(page, "KNRI11")).toContainText("R$ 500,00");
+  await expect(assetRow(page, "XPML11")).toHaveCount(1);
+});
+
+test("excluir numa aba antiga e desfazer devolve o que a outra aba salvou", async ({ page }) => {
+  await addFii(page, "HGLG11", "10", "150,00");
+  await saved(page);
+  const other = await page.context().newPage();
+  await other.goto("/app/carteira");
+  await other.getByRole("table").getByRole("button", { name: "Editar HGLG11" }).click();
+  const dialog = other.getByRole("dialog", { name: "Editar fundo" });
+  await dialog.getByRole("textbox", { name: /^Cotas/ }).fill("60");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+  await saved(other);
+
+  await page.getByRole("table").getByRole("button", { name: "Excluir HGLG11" }).click();
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await saved(page);
+  await expect(assetRow(page, "HGLG11")).toContainText("R$ 9.000,00");
+  await page.reload();
+  await expect(assetRow(page, "HGLG11")).toContainText("R$ 9.000,00");
+});
+
+test("cadastrar um ticker já salvo em outra aba avisa e cita o ticker", async ({ page }) => {
+  await page.goto("/app/carteira");
+  const other = await page.context().newPage();
+  await addFii(other, "KNRI11", "5", "100,00");
+  await saved(other);
+  await addFii(page, "KNRI11", "7", "100,00");
+  await expect(page.getByRole("alert").filter({ hasText: "KNRI11 já está na sua carteira" })).toBeVisible();
 });

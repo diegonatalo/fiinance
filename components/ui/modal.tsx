@@ -14,6 +14,8 @@ const FOCUSABLE =
 export const Modal = ({ open, title, onClose, children }: ModalProps) => {
   const dashboard = useRef<HTMLDivElement>(null);
   const close = useEffectEvent(onClose);
+  // o clique só fecha se o botão do mouse desceu e subiu no fundo: selecionar um texto e soltar fora não conta
+  const pressedOutside = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +58,15 @@ export const Modal = ({ open, title, onClose, children }: ModalProps) => {
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        pressedOutside.current = e.target === e.currentTarget;
+      }}
+      onMouseUp={(e) => {
+        if (e.target !== e.currentTarget) pressedOutside.current = false;
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && pressedOutside.current) onClose();
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -65,7 +75,6 @@ export const Modal = ({ open, title, onClose, children }: ModalProps) => {
         ref={dashboard}
         tabIndex={-1}
         className="max-h-full w-full max-w-lg overflow-y-auto rounded-t-3xl border border-line bg-surface p-6 text-fg shadow-2xl outline-none sm:rounded-3xl"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between gap-4">
           <h2 className="text-xl font-semibold tracking-tight">

@@ -5,7 +5,7 @@ import { Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
 import { formatBRL, formatNumber, formatPct } from "@/lib/format";
 import { calculateMagicNumber } from "@/lib/magic-number";
-import { liveMoneyError, parseDecimalOrZero, readMoney } from "@/lib/numbers";
+import { liveError, livePositiveError, readMoney, readShares } from "@/lib/numbers";
 import { DIVIDEND_RULE, PRICE_RULE } from "@/lib/validation";
 import type { Asset } from "@/types/fii";
 
@@ -29,11 +29,13 @@ export const MagicNumberCalc = ({ assets, className }: MagicNumberCalcProps) => 
   const asset = held.find((a) => a.id === assetId) ?? null;
   const last = asset && asset.lastDividend > 0 ? asset.lastDividend : null;
   const dividend = typedDividend ?? (last ? toField(last) : "");
-  const currentShares = asset ? asset.shares : parseDecimalOrZero(manualShares);
+  const sharesRead = readShares(manualShares);
+  // em branco vale zero; com erro, não há resultado
+  const currentShares = asset ? asset.shares : sharesRead.error ? null : (sharesRead.value ?? 0);
   const dividendRead = readMoney(dividend, DIVIDEND_RULE);
   const priceRead = readMoney(price, PRICE_RULE);
   const result =
-    dividendRead.value !== null && priceRead.value !== null
+    dividendRead.value !== null && priceRead.value !== null && currentShares !== null
       ? calculateMagicNumber(dividendRead.value, priceRead.value, currentShares)
       : null;
 
@@ -72,16 +74,16 @@ export const MagicNumberCalc = ({ assets, className }: MagicNumberCalcProps) => 
         <Field
           label="Provento por cota"
           hint={typedDividend === null && last ? "último rendimento cadastrado" : undefined}
-          error={liveMoneyError(dividend, dividendRead)}
+          error={livePositiveError(dividend, dividendRead)}
         >
           <Input inputMode="decimal" value={dividend} onChange={(e) => setTypedDividend(e.target.value)} placeholder="R$ 0,00" />
         </Field>
-        <Field label="Preço da cota" error={liveMoneyError(price, priceRead)}>
+        <Field label="Preço da cota" error={livePositiveError(price, priceRead)}>
           <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="R$ 0,00" />
         </Field>
         {!asset && (
           <div className="col-span-2">
-            <Field label="Cotas que você já possui">
+            <Field label="Cotas que você já possui" error={liveError(manualShares, sharesRead)}>
               <Input inputMode="numeric" value={manualShares} onChange={(e) => setManualShares(e.target.value)} placeholder="0" />
             </Field>
           </div>
@@ -108,7 +110,7 @@ export const MagicNumberCalc = ({ assets, className }: MagicNumberCalcProps) => 
               </div>
               <div className="flex flex-col items-end gap-1">
                 <span className="text-[13px] text-muted">Você tem</span>
-                <span className="text-2xl font-semibold">{formatNumber(currentShares)}</span>
+                <span className="text-2xl font-semibold">{formatNumber(currentShares ?? 0)}</span>
               </div>
             </div>
             <div className="flex flex-col gap-2">

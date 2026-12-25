@@ -18,7 +18,7 @@ export const DashboardPage = () => {
   return (
     <>
       <PageHeader title="Painel" description="Sua carteira pelo preço médio e pelo último rendimento de cada fundo." />
-      <DashboardStats summary={summary} paperShare={paperShare} behind={furthestBelowTarget(all)} />
+      <DashboardStats fundCount={assets.length} summary={summary} paperShare={paperShare} behind={furthestBelowTarget(all)} />
       {rows.length > 0 && (
         <>
           <DiversificationCards assets={assets} />

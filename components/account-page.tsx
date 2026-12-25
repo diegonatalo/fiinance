@@ -45,17 +45,26 @@ const NameForm = () => {
   const [error, setError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
 
+  const unchanged = name.trim() === account.name;
+
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    if (saving || unchanged) return;
     const problem = nameError(name);
     setError(problem);
     if (problem) return;
     const clean = name.trim();
     setSaving(true);
-    const result = await authClient.updateUser({ name: clean }).catch(() => ({ error: true }));
+    const { error } = await authClient
+      .updateUser({ name: clean, fetchOptions: { headers: { [ACCOUNT_HEADER]: account.id } } })
+      .catch(() => ({ error: { code: "NETWORK" } }));
     setSaving(false);
-    if (result.error) {
-      setError("Não foi possível salvar o nome. Tente de novo.");
+    if (error) {
+      setError(
+        error.code === "ACCOUNT_CHANGED"
+          ? "Outra conta entrou neste navegador, e o nome não foi salvo. Recarregue a página para continuar."
+          : "Não foi possível salvar o nome. Tente de novo.",
+      );
       return;
     }
     setName(clean);
@@ -69,7 +78,7 @@ const NameForm = () => {
         <Input value={name} maxLength={NAME_MAX} autoComplete="name" onChange={(e) => setName(e.target.value)} />
       </Field>
       <div>
-        <Button type="submit" variant="outline" disabled={saving || name.trim() === account.name} className="max-sm:w-full">
+        <Button type="submit" variant="outline" aria-disabled={saving || unchanged || undefined} className="max-sm:w-full">
           Salvar nome
         </Button>
       </div>
@@ -92,7 +101,9 @@ export const AccountPage = () => {
     setPassword("");
   };
 
+  // durante uma operação os botões usam aria-disabled e ignoram o clique: com `disabled`, o foco cairia no <body>
   const downloadData = async () => {
+    if (pending) return;
     setPending(true);
     setError(null);
     try {
@@ -110,6 +121,7 @@ export const AccountPage = () => {
    * perdido, um computador emprestado), que saem na hora: a sessão é conferida no banco a cada pedido.
    */
   const signOut = async (everywhere = false) => {
+    if (pending) return;
     setPending(true);
     setError(null);
     const others = everywhere ? await authClient.revokeOtherSessions().catch(() => ({ error: true })) : { error: null };
@@ -159,10 +171,10 @@ export const AccountPage = () => {
         </div>
         <NameForm />
         <div className="flex flex-wrap gap-2 *:max-sm:w-full">
-          <Button variant="outline" onClick={() => signOut()} disabled={pending}>
+          <Button variant="outline" onClick={() => signOut()} aria-disabled={pending || undefined}>
             <SignOutIcon size={18} aria-hidden="true" /> Sair
           </Button>
-          <Button variant="outline" onClick={() => signOut(true)} disabled={pending}>
+          <Button variant="outline" onClick={() => signOut(true)} aria-disabled={pending || undefined}>
             <SignOutIcon size={18} aria-hidden="true" /> Sair de todos os aparelhos
           </Button>
         </div>
@@ -176,7 +188,7 @@ export const AccountPage = () => {
           </p>
         </div>
         <div>
-          <Button variant="outline" onClick={downloadData} disabled={pending} className="max-sm:w-full">
+          <Button variant="outline" onClick={downloadData} aria-disabled={pending || undefined} className="max-sm:w-full">
             <DownloadSimpleIcon size={18} aria-hidden="true" /> Baixar meus dados
           </Button>
         </div>
@@ -203,8 +215,8 @@ export const AccountPage = () => {
           <Button
             variant="outline"
             className="border-down/40 text-down hover:bg-down/10 max-sm:w-full"
-            onClick={() => setConfirmDelete(true)}
-            disabled={pending}
+            onClick={() => !pending && setConfirmDelete(true)}
+            aria-disabled={pending || undefined}
           >
             Excluir conta
           </Button>

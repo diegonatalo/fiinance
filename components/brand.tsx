@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
@@ -19,8 +20,8 @@ export const Wordmark = ({ className }: { className?: string }) => (
 );
 
 /** Marca com link para a página inicial. */
-export const BrandLink = ({ href = "/" }: { href?: string }) => (
-  <Link href={href} aria-label="FIInance, página inicial" className="inline-flex items-center gap-2.5 rounded-lg text-fg">
+export const BrandLink = ({ href = "/", onNavigate }: Partial<Pick<ComponentProps<typeof Link>, "href" | "onNavigate">>) => (
+  <Link href={href} onNavigate={onNavigate} aria-label="FIInance, página inicial" className="inline-flex items-center gap-2.5 rounded-lg text-fg">
     <BrandMark />
     <Wordmark className="text-[19px]" />
   </Link>
