@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AMBIGUOUS_DECIMAL_ERROR, liveMoneyError, readMoney } from "@/lib/numbers";
+import { AMBIGUOUS_DECIMAL_ERROR, liveError, livePositiveError, readMoney, readShares } from "@/lib/numbers";
 import { DIVIDEND_RULE, PRICE_RULE } from "@/lib/validation";
 
 describe("readMoney", () => {
@@ -42,8 +42,8 @@ describe("readMoney", () => {
   });
 });
 
-describe("liveMoneyError", () => {
-  const live = (text: string) => liveMoneyError(text, readMoney(text, PRICE_RULE));
+describe("livePositiveError", () => {
+  const live = (text: string) => livePositiveError(text, readMoney(text, PRICE_RULE));
 
   it("não reclama do que ainda está sendo digitado nem do campo vazio", () => {
     expect(live("1,")).toBeUndefined();
@@ -55,5 +55,23 @@ describe("liveMoneyError", () => {
     expect(live("9,305")).toBe("Use no máximo 2 casas decimais");
     expect(live("1.100")).toBe(AMBIGUOUS_DECIMAL_ERROR);
     expect(live("0")).toBe("Informe um valor maior que zero");
+  });
+});
+
+describe("readShares", () => {
+  it.each(["-5", "1,5", "12.5", "abc"])("recusa %s", (text) => {
+    expect(readShares(text)).toEqual({ value: null, error: "Use um número inteiro" });
+  });
+
+  it("aceita inteiros, com ou sem ponto de milhar, e o campo em branco", () => {
+    expect(readShares("1.000")).toEqual({ value: 1000, error: null });
+    expect(readShares("0")).toEqual({ value: 0, error: null });
+    expect(readShares("  ")).toEqual({ value: null, error: null });
+  });
+
+  it("ao vivo, espera a vírgula terminar e aceita o zero", () => {
+    expect(liveError("1,", readShares("1,"))).toBeUndefined();
+    expect(liveError("0", readShares("0"))).toBeUndefined();
+    expect(liveError("1,5", readShares("1,5"))).toBe("Use um número inteiro");
   });
 });

@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes } from "react";
+import type { ComponentProps, SelectHTMLAttributes } from "react";
 import { useFieldContext } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 
@@ -21,7 +21,7 @@ function useFieldProps(error: boolean | undefined, describedBy: string | undefin
   };
 }
 
-type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+type InputProps = ComponentProps<"input"> & {
   error?: boolean;
 };
 

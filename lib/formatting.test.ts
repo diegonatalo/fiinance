@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { formatBRL, formatChange, formatDelta, formatKind, formatNumber, formatPct, formatPerShare, formatSignedPct } from "@/lib/format";
 import { uid } from "@/lib/id";
-import { parseDecimal, parseDecimalOrZero } from "@/lib/numbers";
+import { parseDecimal } from "@/lib/numbers";
 
 // Os espaços do toLocaleString são não separáveis (U+00A0); normaliza para comparar.
 const plain = (text: string) => text.replace(/ /g, " ");
@@ -50,12 +50,6 @@ describe("parseDecimal", () => {
 
   it.each(["", "   ", "abc", "1,2,3", "12a", "--1", "1.234.5", "1.2.3"])("devolve NaN para %j", (text) => {
     expect(parseDecimal(text)).toBeNaN();
-  });
-
-  it("parseDecimalOrZero troca o inválido por zero", () => {
-    expect(parseDecimalOrZero("2,5")).toBe(2.5);
-    expect(parseDecimalOrZero("abc")).toBe(0);
-    expect(parseDecimalOrZero("")).toBe(0);
   });
 });
 

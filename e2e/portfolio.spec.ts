@@ -87,6 +87,7 @@ test("aplicar a compra simulada atualiza a posição do fundo", async ({ page })
   await main.getByRole("textbox", { name: /^Preço por cota/ }).first().fill("12");
   await main.getByRole("button", { name: "Aplicar esta compra ao fundo" }).click();
   await expect(page.getByText("HGLG11: 20 cotas a R$ 11,00")).toBeVisible();
+  await expect(main.getByRole("textbox", { name: /^Cotas compradas/ }).first()).toHaveValue("");
   await saved(page);
   await page.goto("/app/carteira");
   await expect(assetRow(page, "HGLG11")).toContainText("R$ 220,00");

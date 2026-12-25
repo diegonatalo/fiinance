@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AveragePriceCalc } from "@/components/average-price-calculator";
 import { MagicNumberCalc } from "@/components/magic-number-calculator";
 import { PageHeader } from "@/components/page-header";
@@ -22,17 +22,28 @@ export const CalculatorsPage = () => {
   const { assets, updateAsset } = usePortfolioContext();
   const notify = useToast();
   const [tab, setTab] = useState<Tab>("average");
+  const sharesRef = useRef<HTMLInputElement>(null);
 
-  /** Aplica a compra simulada ao fundo: soma as cotas e grava o novo preço médio. */
+  /** Aplica a compra simulada ao fundo: soma as cotas e grava o novo preço médio, com "Desfazer" no aviso. */
   function recordBuy(asset: Asset, shares: number, price: number) {
     const buy = applyBuy(asset, shares, price);
     if (!buy.ok) {
       notify(buy.error);
-      return;
+      return false;
     }
-    const updated = buy.asset;
-    updateAsset(asset, updated);
-    notify(`${updated.ticker}: ${formatNumber(updated.shares)} cotas a ${formatPerShare(updated.averagePrice)}`);
+    const position = (a: Asset) => `${a.ticker}: ${formatNumber(a.shares)} cotas a ${formatPerShare(a.averagePrice)}`;
+    const updated = updateAsset(asset, buy.asset);
+    notify(position(updated), {
+      label: "Desfazer",
+      onClick: () => {
+        updateAsset(updated, asset);
+        notify(`Compra desfeita. ${position(asset)}`);
+        // o botão some com o aviso: o foco volta para a calculadora (no celular, uma por vez)
+        setTab("average");
+        requestAnimationFrame(() => sharesRef.current?.focus());
+      },
+    });
+    return true;
   }
 
   return (
@@ -65,6 +76,7 @@ export const CalculatorsPage = () => {
         <AveragePriceCalc
           assets={assets}
           onRecord={recordBuy}
+          sharesRef={sharesRef}
           className={cn("flex-[1_1_520px]", tab !== "average" && "max-md:hidden")}
         />
         <MagicNumberCalc

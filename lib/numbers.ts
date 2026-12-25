@@ -23,18 +23,12 @@ export function parseDecimal(text: string): number {
   return Number(normalized);
 }
 
-/** Como `parseDecimal`, mas devolve 0 quando inválido (útil para campos opcionais). */
-export function parseDecimalOrZero(text: string): number {
-  const n = parseDecimal(text);
-  return Number.isFinite(n) ? n : 0;
-}
-
 export const AMBIGUOUS_DECIMAL_ERROR = "Use vírgula para decimais (ex.: 1,10)";
 
 /** Até quantas casas um campo em reais aceita e o maior valor, em unidades dessas casas. */
 export type MoneyRule = { places: 2 | 4; max: number };
 
-export type MoneyInput =
+export type NumberInput =
   /** campo em branco */
   | { value: null; error: null }
   | { value: number; error: null }
@@ -48,7 +42,7 @@ export type MoneyInput =
  * - mais casas do que o campo guarda (`places`), em vez de arredondar em silêncio;
  * - negativo, inválido ou acima do máximo.
  */
-export function readMoney(text: string, { places, max }: MoneyRule): MoneyInput {
+export function readMoney(text: string, { places, max }: MoneyRule): NumberInput {
   const value = clean(text);
   if (!value) return { value: null, error: null };
   if (THOUSANDS_ONLY.test(value)) return { value: null, error: AMBIGUOUS_DECIMAL_ERROR };
@@ -63,13 +57,22 @@ export function readMoney(text: string, { places, max }: MoneyRule): MoneyInput 
   return { value: n, error: null };
 }
 
+/** Lê uma quantidade de cotas digitada: inteira e nunca negativa. */
+export function readShares(text: string): NumberInput {
+  if (!clean(text)) return { value: null, error: null };
+  const n = parseDecimal(text);
+  return Number.isInteger(n) && n >= 0 ? { value: n, error: null } : { value: null, error: "Use um número inteiro" };
+}
+
 /**
- * O erro de um campo em reais de uma conta feita ao vivo, enquanto a pessoa digita:
- * espera o número depois da vírgula ("1," ainda está pela metade) e explica o zero,
- * que não serve para a conta.
+ * O erro de um campo de uma conta feita ao vivo, enquanto a pessoa digita: espera o número
+ * depois da vírgula ("1," ainda está pela metade).
  */
-export function liveMoneyError(text: string, read: MoneyInput): string | undefined {
-  if (/[.,]$/.test(text.trim())) return undefined;
-  if (read.error) return read.error;
-  return read.value === 0 ? "Informe um valor maior que zero" : undefined;
+export function liveError(text: string, read: NumberInput): string | undefined {
+  return /[.,]$/.test(text.trim()) ? undefined : (read.error ?? undefined);
+}
+
+/** Como `liveError`, para os campos em que o zero não serve para a conta. */
+export function livePositiveError(text: string, read: NumberInput): string | undefined {
+  return liveError(text, read) ?? (read.value === 0 ? "Informe um valor maior que zero" : undefined);
 }
