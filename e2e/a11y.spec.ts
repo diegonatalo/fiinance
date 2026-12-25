@@ -48,10 +48,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
     // Uma conta para todas as telas do app: cada cadastro custa tempo no CI.
     test("telas do app sem violações de acessibilidade", async ({ page }) => {
-      await test.step("carteira com um fundo", async () => {
+      await test.step("carteira com um fundo e outro sem cotas", async () => {
         await addFii(page, "HGLG11", "10", "150,50");
+        await addFii(page, "VISC11", "0", "");
         await saved(page);
         await check(page, tab("Carteira")(page), colorScheme);
+        const desktop = page.viewportSize()!;
+        await page.setViewportSize({ width: 320, height: 640 });
+        await expect(page.getByRole("main").getByRole("button", { name: /^VISC11/ })).toBeVisible();
+        await expectNoA11yViolations(page);
+        await page.setViewportSize(desktop);
       });
       for (const { path, ready } of APP) {
         await test.step(path, async () => {
@@ -173,6 +179,16 @@ anonymous("cadastro pela tela leva o foco a \"Confira seu e-mail\"", async ({ pa
   await expect(page.getByRole("heading", { level: 1, name: "Confira seu e-mail" })).toBeFocused();
   await expect(page).toHaveTitle(/Confira seu e-mail/);
 });
+
+for (const width of [768, 1024]) {
+  test(`em ${width} px, editar e excluir aparecem sem rolar a tabela`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await addFii(page, "HGLG11", "10", "150,50");
+    for (const name of ["Editar HGLG11", "Excluir HGLG11"]) {
+      await expect(page.getByRole("table").getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
 
 test("\"Pular para o conteúdo\" no app leva ao conteúdo", async ({ page }) => {
   await page.goto("/app");

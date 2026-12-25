@@ -178,11 +178,12 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
     tableRef.current?.querySelector<HTMLElement>(`[${ASSET_FOCUS_ATTR}="${id}"]`)?.focus();
   }
 
-  const searchStatus = !search
-    ? ""
-    : rows.length === 0
+  const searchStatus =
+    rows.length === 0
       ? "Nenhum fundo encontrado"
-      : `${formatNumber(rows.length)} ${rows.length === 1 ? "fundo encontrado" : "fundos encontrados"}`;
+      : !search
+        ? ""
+        : `${formatNumber(rows.length)} ${rows.length === 1 ? "fundo encontrado" : "fundos encontrados"}`;
 
   function onSort(field: SortField) {
     if (field === sort) setAsc(!asc);
@@ -212,7 +213,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
       </p>
       {rows.length === 0 && (
         <p className="rounded-[20px] border border-dashed border-line-strong px-4 py-10 text-center text-sm text-muted">
-          Nenhum fundo com “{query.trim()}” no ticker.
+          {search ? `Nenhum fundo com “${query.trim()}” no ticker.` : `Nenhum fundo de ${filter} na carteira.`}
         </p>
       )}
 
@@ -224,10 +225,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
               type="button"
               onClick={() => setOpenId(r.asset.id)}
               {...{ [ASSET_FOCUS_ATTR]: r.asset.id }}
-              className={cn(
-                "flex w-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-left tabular-nums",
-                r.asset.shares === 0 && "opacity-60",
-              )}
+              className="flex w-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-left tabular-nums"
             >
               <span className="flex w-full items-start justify-between gap-3">
                 <span className="flex min-w-0 flex-col gap-1.5">
@@ -272,7 +270,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
 
       {/* Computador: tabela. */}
       <div className="hidden flex-wrap items-start gap-4 md:flex">
-      <div className={cn("min-w-0 flex-[999_1_640px] overflow-x-auto rounded-[20px] border border-line bg-surface", rows.length === 0 && "hidden")}>
+      <div className={cn("min-w-0 flex-[999_1_640px] scroll-pr-30 overflow-x-auto rounded-[20px] border border-line bg-surface", rows.length === 0 && "hidden")}>
         <table ref={tableRef} className="w-full border-collapse whitespace-nowrap tabular-nums">
           <caption className="sr-only">Fundos da carteira</caption>
           <thead>
@@ -298,7 +296,8 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
               <SortHeader field="yield" sort={sort} asc={asc} onSort={onSort} className="text-right">
                 Yield on cost
               </SortHeader>
-              <th scope="col" className="px-4 py-[18px] text-right font-medium">
+              {/* a coluna das ações fica presa à direita: com a tabela mais larga que a tela, elas não somem */}
+              <th scope="col" className="sticky right-0 bg-sunken px-4 py-[18px] text-right font-medium">
                 Ações
               </th>
             </tr>
@@ -309,7 +308,6 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
                 key={r.asset.id}
                 className={cn(
                   "border-t border-hairline",
-                  r.asset.shares === 0 && "opacity-60",
                   selected?.asset.id === r.asset.id && "bg-selected shadow-[inset_3px_0_0_var(--c-paper)]",
                 )}
               >
@@ -372,7 +370,9 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
                     <span className="text-xs text-muted">ao ano</span>
                   </span>
                 </td>
-                <td className="px-4 py-4">{actions(r.asset)}</td>
+                <td className={cn("sticky right-0 px-4 py-4", selected?.asset.id === r.asset.id ? "bg-selected" : "bg-surface")}>
+                  {actions(r.asset)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -389,7 +389,7 @@ export const FiiTable = ({ assets, filter, query = "", onEdit, onDelete }: FiiTa
               <td className="px-2 py-5 text-right text-sm font-semibold">
                 {formatPct(yieldOnCost(invested, income), 2)}
               </td>
-              <td className="px-4 py-5" />
+              <td className="sticky right-0 bg-sunken px-4 py-5" />
             </tr>
           </tfoot>
         </table>

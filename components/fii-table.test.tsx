@@ -117,6 +117,13 @@ describe("FiiTable", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Nenhum fundo encontrado");
   });
 
+  it("filtro sem fundos cita o tipo, e não uma busca vazia", () => {
+    const only = assets.filter((a) => a.type === "tijolo");
+    render(<FiiTable assets={only} filter="papel" onEdit={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByText("Nenhum fundo de papel na carteira.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Nenhum fundo encontrado");
+  });
+
   it("o resultado da busca vai para a região de status, que existe mesmo sem busca", () => {
     const { rerender } = render(<FiiTable assets={assets} filter="all" query="" onEdit={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
