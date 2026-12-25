@@ -15,7 +15,7 @@ type PageHeaderProps = {
 /** Título da tela com a descrição e a ação principal. */
 export const PageHeader = ({ title, description, action, children }: PageHeaderProps) => (
   <section className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-2.5">
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:min-w-80 md:gap-2.5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-[30px] font-semibold tracking-[-0.04em] md:text-[30px]">{title}</h1>
         {action && (
