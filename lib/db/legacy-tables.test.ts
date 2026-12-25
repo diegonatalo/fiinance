@@ -9,6 +9,9 @@ import { migrationFiles } from "@/lib/db/migration-files";
  * saíram em duas etapas: primeiro o app parou de usá-las (PR #37), depois a migração
  * 0002 as apagou. Elas só aparecem nas migrações e no teste da migração 0001, que
  * converte os dados delas. Este teste impede que o código volte a citá-las.
+ *
+ * O mesmo vale para a coluna `average_price_cents`, o preço médio arredondado: a migração
+ * 0005 levou o que só existia nela para `average_price_hundredth_cents`.
  */
 
 const ROOT = process.cwd();
@@ -16,7 +19,7 @@ const FOLDERS = ["app", "components", "hooks", "lib", "types", "e2e"];
 const FILES = ["proxy.ts"];
 /** os únicos lugares onde as tabelas antigas ainda podem aparecer */
 const ALLOWED = new Set(["lib/db/migrations.test.ts", "lib/db/legacy-tables.test.ts"]);
-const LEGACY = /\b(transactions|payouts|userSettings|user_settings)\b/;
+const LEGACY = /\b(transactions|payouts|userSettings|user_settings|averagePriceCents|average_price_cents)\b/;
 const TABLES = ["transactions", "payouts", "user_settings"];
 
 function sourceFiles(dir: string): string[] {
@@ -28,7 +31,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("tabelas da versão anterior", () => {
-  it("nenhum código do app nem o schema usa transactions, payouts ou user_settings", () => {
+  it("nenhum código do app nem o schema usa as tabelas antigas ou o preço médio arredondado", () => {
     const files = [...FOLDERS.flatMap(sourceFiles), ...FILES].filter((file) => !ALLOWED.has(file));
     expect(files).toContain("lib/db/schema.ts");
     expect(files.length).toBeGreaterThan(20);

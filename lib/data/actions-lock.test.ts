@@ -64,7 +64,7 @@ describe.skipIf(!url)("gravações ao mesmo tempo", () => {
     await setup.query(`INSERT INTO "user" (id, name, email) VALUES ('v', 'Pessoa', 'v@exemplo.test')`);
     // a um fundo do limite
     await setup.query(
-      `INSERT INTO assets (user_id, id, ticker, type, risk, shares, average_price_cents, last_dividend_hundredth_cents, rating)
+      `INSERT INTO assets (user_id, id, ticker, type, risk, shares, average_price_hundredth_cents, last_dividend_hundredth_cents, rating)
        SELECT 'v', 'f' || n, 'FILL' || lpad((n % 100)::text, 2, '0') || CASE WHEN n >= 100 THEN 'B' ELSE '' END,
               'papel', 'High Grade', 0, 0, 0, 5
        FROM generate_series(1, $1) AS n`,
