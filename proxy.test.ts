@@ -17,6 +17,11 @@ describe("proxy", () => {
     expect(request({ headers: { cookie: "better-auth.session_token=x" } }).headers.get("location")).toBeNull();
   });
 
+  it("conta ao app a página pedida, para a sessão vencida também voltar a ela", () => {
+    const response = request({ headers: { cookie: "better-auth.session_token=x", "x-requested-path": "https://outro.test" } });
+    expect(response.headers.get("x-middleware-request-x-requested-path")).toBe("/app/carteira");
+  });
+
   it("deixa a Server Action responder que a conta saiu, em vez de redirecionar a gravação", () => {
     expect(request({ method: "POST", headers: { "next-action": "abc" } }).headers.get("location")).toBeNull();
   });

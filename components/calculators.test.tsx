@@ -97,6 +97,27 @@ describe("AveragePriceCalc", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
+  it("serve para a primeira compra: num fundo sem cotas e numa posição digitada", async () => {
+    const onRecord = vi.fn(() => true);
+    const empty = { ...hglg, id: "b", ticker: "VISC11", shares: 0, averagePrice: 0 };
+    render(<AveragePriceCalc assets={[empty, hglg]} onRecord={onRecord} />);
+    // quem já tem cotas continua vindo primeiro
+    expect(field("Fundo")).toHaveValue("a");
+    await userEvent.selectOptions(field("Fundo"), "VISC11 · sem cotas");
+    await userEvent.type(field("Cotas compradas"), "5");
+    await userEvent.type(field("Preço por cota"), "R$ 10,00");
+    expect(screen.getByRole("status")).toHaveTextContent(`Novo preço médio: ${brl(10)}, na primeira compra.`);
+    expect(screen.queryByText("Hoje")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Aplicar esta compra/ }));
+    expect(onRecord).toHaveBeenCalledWith(empty, 5, 10);
+
+    await userEvent.selectOptions(field("Fundo"), "Outra posição (digitar)");
+    await userEvent.type(field("Cotas atuais"), "0");
+    await userEvent.type(field("Cotas compradas"), "4");
+    await userEvent.type(field("Preço por cota"), "8");
+    expect(screen.getByText("primeira compra")).toBeInTheDocument();
+  });
+
   it("comprar pelo preço médio atual não muda nada, e a tela diz isso", async () => {
     render(<AveragePriceCalc assets={[{ ...hglg, shares: 100 }]} onRecord={() => true} />);
     await userEvent.type(field("Cotas compradas"), "10");

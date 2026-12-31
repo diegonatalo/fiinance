@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
-import { signInPath } from "@/lib/paths";
+import { REQUESTED_PATH_HEADER, signInPath } from "@/lib/paths";
 
 /**
  * Checagem otimista: sem o cookie de sessão, o app manda direto para o login,
@@ -11,8 +11,12 @@ import { signInPath } from "@/lib/paths";
  * a tela guarda a mudança. O redirecionamento chegaria como uma falha de rede qualquer.
  */
 export function proxy(request: NextRequest) {
-  if (getSessionCookie(request) || request.headers.has("next-action")) return NextResponse.next();
   const { pathname, search } = request.nextUrl;
+  if (getSessionCookie(request) || request.headers.has("next-action")) {
+    const headers = new Headers(request.headers);
+    headers.set(REQUESTED_PATH_HEADER, pathname + search);
+    return NextResponse.next({ request: { headers } });
+  }
   return NextResponse.redirect(new URL(signInPath(pathname + search), request.url));
 }
 

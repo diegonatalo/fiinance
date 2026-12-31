@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -15,14 +15,16 @@ type DashboardStatsProps = {
   behind: PositionRow | null;
 };
 
-const Tile = ({ label, value, note, accent }: { label: string; value: ReactNode; note: ReactNode; accent?: boolean }) => (
-  <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4 md:gap-2 md:p-5">
+const Tile = ({ label, value, note, accent }: { label: string; value: string; note: ReactNode; accent?: boolean }) => (
+  <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4 [container-type:inline-size] md:gap-2 md:p-5">
     <dt className="text-xs text-muted md:text-[13px]">{label}</dt>
     <dd
       className={cn(
-        "truncate text-xl font-semibold tracking-[-0.03em] tabular-nums md:text-[26px]",
+        "text-[length:min(1.25rem,var(--fit))] leading-7 font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums md:text-[length:min(26px,var(--fit))]",
         accent && "text-paper-strong",
       )}
+      // um valor longo diminui até caber no cartão, em vez de sair cortado: cada caractere ocupa cerca de meia letra
+      style={{ "--fit": `${Math.floor(190 / value.length)}cqi` } as CSSProperties}
     >
       {value}
     </dd>

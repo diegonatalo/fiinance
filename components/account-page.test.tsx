@@ -15,6 +15,11 @@ const exportMyData = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/data/actions", () => ({ exportMyData }));
 
 import { AccountPage } from "@/components/account-page";
+import { PortfolioContext } from "@/hooks/use-portfolio-context";
+import type { Portfolio } from "@/hooks/use-portfolio";
+
+const flushSaves = vi.fn(async () => true);
+const discardSaves = vi.fn();
 
 const assign = vi.fn();
 
@@ -23,7 +28,9 @@ const setup = () =>
     <ToastContext value={vi.fn()}>
       <AccountContext value={{ id: "ana", name: "Ana", email: "ana@exemplo.com" }}>
         <RenameAccountContext value={vi.fn()}>
-          <AccountPage />
+          <PortfolioContext value={{ flushSaves, discardSaves } as unknown as Portfolio}>
+            <AccountPage />
+          </PortfolioContext>
         </RenameAccountContext>
       </AccountContext>
     </ToastContext>,
@@ -44,6 +51,22 @@ describe("AccountPage: sair", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sair" }));
     expect(authClient.signOut).toHaveBeenCalled();
     expect(authClient.revokeOtherSessions).not.toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledWith(new URL("http://localhost:3000/"));
+  });
+
+  it("com mudanças que não dá para salvar, pergunta antes de encerrar a sessão", async () => {
+    authClient.signOut.mockResolvedValue({ error: null });
+    flushSaves.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Continuar na conta" }));
+    expect(authClient.signOut).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Sair sem salvar" }));
+    expect(authClient.signOut).toHaveBeenCalledOnce();
+    // sem o que salvar, o navegador não pergunta de novo
+    expect(discardSaves).toHaveBeenCalled();
     expect(assign).toHaveBeenCalledWith(new URL("http://localhost:3000/"));
   });
 

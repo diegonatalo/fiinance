@@ -59,6 +59,13 @@ test("cria a conta pela tela, confirma pelo e-mail, e a carteira fica na conta",
   await expect(assetRow(page, "HGLG11")).toContainText("R$ 1.500,00");
 });
 
+test("com a sessão vencida, o login guarda a página pedida", async ({ page, baseURL }) => {
+  // o cookie ainda está no navegador, mas a sessão já não existe no banco
+  await page.context().addCookies([{ name: "better-auth.session_token", value: "vencida", url: baseURL! }]);
+  await page.goto("/app/carteira");
+  await expect(page).toHaveURL("/entrar?de=%2Fapp%2Fcarteira");
+});
+
 test("senha errada mostra o erro e não entra", async ({ page, baseURL }) => {
   const email = await signUpByApi(page.request, baseURL!);
   await page.context().clearCookies();

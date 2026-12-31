@@ -26,7 +26,6 @@ export const createSaveQueue = (onChange: (state: SaveQueueState) => void) => {
   const emit = () => onChange({ pending: queue.length, failure, sending });
 
   const drain = async () => {
-    if (sending || queue.length === 0) return;
     sending = true;
     emit();
     while (queue.length > 0) {
@@ -47,12 +46,30 @@ export const createSaveQueue = (onChange: (state: SaveQueueState) => void) => {
     emit();
   };
 
+  let running = Promise.resolve();
+  /** Envia a fila, ou espera o envio que já está em andamento. */
+  const send = () => {
+    if (!sending && queue.length > 0) running = drain();
+    return running;
+  };
+
   return {
     enqueue(run: Save["run"], onResult: Save["onResult"]) {
       queue.push({ run, onResult });
       emit();
-      void drain();
+      void send();
     },
-    retry: () => void drain(),
+    retry: () => void send(),
+    /** Tenta salvar tudo agora; diz se a fila ficou vazia. */
+    flush: async () => {
+      await send();
+      return queue.length === 0;
+    },
+    /** Desiste do que ainda não foi salvo (a pessoa escolheu sair assim mesmo). */
+    discard: () => {
+      queue.length = 0;
+      failure = null;
+      emit();
+    },
   };
 };

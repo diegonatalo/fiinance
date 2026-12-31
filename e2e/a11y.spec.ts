@@ -103,6 +103,18 @@ test.describe("320 px, logado", () => {
       await expectNoHorizontalScroll(page);
     }
   });
+
+  test("valores longos aparecem inteiros nos cartões do painel", async ({ page }) => {
+    await addFii(page, "HGLG11", "1000000", "1500,50");
+    await saved(page);
+    await page.goto("/app");
+    await expect(tab("Painel")(page)).toBeVisible();
+    const cut = await page
+      .getByRole("region", { name: "Resumo" })
+      .locator("dd")
+      .evaluateAll((items) => items.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+    expect(cut).toEqual([]);
+  });
 });
 
 test("excluir leva o foco ao \"Desfazer\", que espera com o foco, e desfazer devolve o foco ao fundo", async ({ page }) => {

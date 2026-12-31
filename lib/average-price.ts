@@ -12,6 +12,7 @@ export type AveragePriceResult = {
   variationPct: number;
 };
 
+/** Com 0 cotas, é a primeira compra: o preço médio atual não existe, e o novo é o da compra. */
 export function simulateAveragePrice(
   currentShares: number,
   currentPrice: number,
@@ -21,8 +22,7 @@ export function simulateAveragePrice(
   if (
     !Number.isFinite(currentShares) ||
     currentShares < 0 ||
-    !Number.isFinite(currentPrice) ||
-    currentPrice <= 0 ||
+    (currentShares > 0 && !(Number.isFinite(currentPrice) && currentPrice > 0)) ||
     !Number.isFinite(newShares) ||
     newShares <= 0 ||
     !Number.isFinite(newPrice) ||
@@ -30,18 +30,18 @@ export function simulateAveragePrice(
   ) {
     return null;
   }
-  const currentTotal = currentShares * currentPrice;
+  const currentTotal = currentShares > 0 ? currentShares * currentPrice : 0;
   const contribution = newShares * newPrice;
   const totalShares = currentShares + newShares;
   const newAveragePrice = (currentTotal + contribution) / totalShares;
-  const variation = newAveragePrice - currentPrice;
+  const variation = currentShares > 0 ? newAveragePrice - currentPrice : 0;
   return {
     newAveragePrice,
     totalShares,
     contribution,
     newTotalInvested: currentTotal + contribution,
     variation,
-    variationPct: (variation / currentPrice) * 100,
+    variationPct: currentShares > 0 ? (variation / currentPrice) * 100 : 0,
   };
 }
 
