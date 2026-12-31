@@ -3,7 +3,9 @@ import { formatBRL } from "@/lib/format";
 /** Inteiro com ponto de milhar e sem vírgula: "1.000", "12.500", "-1.234.567". */
 const THOUSANDS_ONLY = /^-?[1-9]\d{0,2}(\.\d{3})+$/;
 
-const clean = (text: string) => text.trim().replace(/\s/g, "");
+const clean = (text: string) => text.replace(/\s/g, "");
+/** Um valor em reais pode vir com o "R$" que a tela mostra. */
+const cleanMoney = (text: string) => clean(text).replace(/^R\$/i, "");
 
 /**
  * Converte texto digitado para número, aceitando o formato brasileiro.
@@ -43,7 +45,7 @@ export type NumberInput =
  * - negativo, inválido ou acima do máximo.
  */
 export function readMoney(text: string, { places, max }: MoneyRule): NumberInput {
-  const value = clean(text);
+  const value = cleanMoney(text);
   if (!value) return { value: null, error: null };
   if (THOUSANDS_ONLY.test(value)) return { value: null, error: AMBIGUOUS_DECIMAL_ERROR };
   const n = parseDecimal(value);
@@ -66,10 +68,10 @@ export function readShares(text: string): NumberInput {
 
 /**
  * O erro de um campo de uma conta feita ao vivo, enquanto a pessoa digita: espera o número
- * depois da vírgula ("1," ainda está pela metade).
+ * depois da vírgula ("1," ainda está pela metade) e o cifrão depois do "R".
  */
 export function liveError(text: string, read: NumberInput): string | undefined {
-  return /[.,]$/.test(text.trim()) ? undefined : (read.error ?? undefined);
+  return /^R$|[.,]$/i.test(text.trim()) ? undefined : (read.error ?? undefined);
 }
 
 /** Como `liveError`, para os campos em que o zero não serve para a conta. */

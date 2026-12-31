@@ -42,6 +42,8 @@ export const DonutChart = ({ title, slices, color, empty, className }: DonutChar
         <div className="flex flex-wrap items-center gap-4" onMouseLeave={() => setActive(null)}>
           <div className="relative size-[152px] shrink-0">
             <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
+              {/* contorno de 3:1 em volta das fatias: as cores mais claras quase somem no cartão */}
+              <circle cx="60" cy="60" r={RADIUS} fill="none" stroke="var(--c-field)" strokeWidth={STROKE + 2} />
               <circle cx="60" cy="60" r={RADIUS} fill="none" stroke="var(--c-hairline)" strokeWidth={STROKE} />
               {arcs.map((a) => (
                 <circle
@@ -75,7 +77,7 @@ export const DonutChart = ({ title, slices, color, empty, className }: DonutChar
                 )}
                 onMouseEnter={() => setActive(a.name)}
               >
-                <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: color(a.name) }} aria-hidden="true" />
+                <span className="size-2.5 shrink-0 rounded-[3px] ring-1 ring-field" style={{ background: color(a.name) }} aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-fg-soft">{capitalize(a.name)}</span>
                 <span className="w-12 text-right font-medium text-fg">{formatPct(a.pct)}</span>
                 <span className="w-[78px] text-right text-xs whitespace-nowrap text-muted">{formatBRL(a.amount)}</span>

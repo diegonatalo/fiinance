@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Providers } from "@/components/providers";
 import { loadPortfolio } from "@/lib/data/queries";
-import { paths } from "@/lib/paths";
+import { REQUESTED_PATH_HEADER, signInPath } from "@/lib/paths";
 import { getCurrentUser } from "@/lib/session";
 
 /**
@@ -13,7 +14,7 @@ import { getCurrentUser } from "@/lib/session";
 export const SignedInApp = async ({ children }: { children: ReactNode }) => {
   const user = await getCurrentUser();
   // cookie velho ou sessão expirada: o proxy deixou passar, aqui não
-  if (!user) redirect(paths.signIn);
+  if (!user) redirect(signInPath((await headers()).get(REQUESTED_PATH_HEADER) ?? undefined));
   const data = await loadPortfolio(user.id);
   return (
     <Providers initialData={data} account={{ id: user.id, name: user.name, email: user.email }}>

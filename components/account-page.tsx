@@ -11,6 +11,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { useAccount, useRenameAccount } from "@/hooks/use-account";
+import { usePortfolioContext } from "@/hooks/use-portfolio-context";
 import { useTheme } from "@/hooks/use-theme";
 import { useToast } from "@/hooks/use-toast";
 import { exportFileName, nameError } from "@/lib/account-data";
@@ -89,12 +90,15 @@ const NameForm = () => {
 
 export const AccountPage = () => {
   const account = useAccount();
+  const { flushSaves, discardSaves } = usePortfolioContext();
   const notify = useToast();
   const { choice, setTheme, followSystem } = useTheme(THEME_KEY, THEME_COLORS);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [password, setPassword] = useState("");
+  // sair com mudanças que não foram salvas: guarda qual dos dois "Sair" espera a resposta
+  const [unsaved, setUnsaved] = useState<{ everywhere: boolean } | null>(null);
 
   const closeDelete = () => {
     setConfirmDelete(false);
@@ -120,10 +124,17 @@ export const AccountPage = () => {
    * Sai da conta. `everywhere` encerra antes as sessões dos outros aparelhos (um celular
    * perdido, um computador emprestado), que saem na hora: a sessão é conferida no banco a cada pedido.
    */
-  const signOut = async (everywhere = false) => {
+  const signOut = async (everywhere = false, losing = false) => {
     if (pending) return;
+    setUnsaved(null);
     setPending(true);
     setError(null);
+    // depois de sair, a mudança que ainda está a caminho não teria mais como ser salva
+    if (!losing && !(await flushSaves())) {
+      setPending(false);
+      setUnsaved({ everywhere });
+      return;
+    }
     const others = everywhere ? await authClient.revokeOtherSessions().catch(() => ({ error: true })) : { error: null };
     const { error } = others.error ? others : await authClient.signOut().catch(() => ({ error: true }));
     if (error) {
@@ -131,6 +142,7 @@ export const AccountPage = () => {
       setError("Não foi possível sair. Verifique sua conexão e tente de novo.");
       return;
     }
+    discardSaves();
     leave();
   };
 
@@ -148,6 +160,7 @@ export const AccountPage = () => {
       setError(deleteErrorMessage(error.code));
       return;
     }
+    discardSaves();
     leave();
   };
 
@@ -229,6 +242,22 @@ export const AccountPage = () => {
           {error}
         </p>
       )}
+
+      <Modal open={unsaved !== null} title="Sair sem salvar?" onClose={() => setUnsaved(null)}>
+        <div className="flex flex-col gap-5">
+          <p className="text-sm leading-relaxed text-muted">
+            Há mudanças na carteira que ainda não foram salvas, e não deu para salvar agora. Se você sair, elas se perdem.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setUnsaved(null)}>
+              Continuar na conta
+            </Button>
+            <Button onClick={() => signOut(unsaved?.everywhere, true)} className="bg-down text-white">
+              Sair sem salvar
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal open={confirmDelete} title="Excluir sua conta?" onClose={closeDelete}>
         <form onSubmit={deleteAccount} className="flex flex-col gap-5">

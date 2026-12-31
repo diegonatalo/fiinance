@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -15,14 +15,21 @@ type DashboardStatsProps = {
   behind: PositionRow | null;
 };
 
-const Tile = ({ label, value, note, accent }: { label: string; value: ReactNode; note: ReactNode; accent?: boolean }) => (
-  <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4 md:gap-2 md:p-5">
+/**
+ * Um valor longo diminui até caber no cartão, em vez de sair cortado: cada caractere ocupa cerca
+ * de meia letra. O cartão precisa de `[container-type:inline-size]`.
+ */
+const fitTo = (value: string) => ({ "--fit": `${Math.floor(190 / value.length)}cqi` }) as CSSProperties;
+
+const Tile = ({ label, value, note, accent }: { label: string; value: string; note: ReactNode; accent?: boolean }) => (
+  <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4 [container-type:inline-size] md:gap-2 md:p-5">
     <dt className="text-xs text-muted md:text-[13px]">{label}</dt>
     <dd
       className={cn(
-        "truncate text-xl font-semibold tracking-[-0.03em] tabular-nums md:text-[26px]",
+        "text-[length:min(1.25rem,var(--fit))] leading-7 font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums md:text-[length:min(26px,var(--fit))]",
         accent && "text-paper-strong",
       )}
+      style={fitTo(value)}
     >
       {value}
     </dd>
@@ -33,14 +40,18 @@ const Tile = ({ label, value, note, accent }: { label: string; value: ReactNode;
 /** Indicadores do topo do painel: o total investido em destaque e os proventos esperados. */
 export const DashboardStats = ({ fundCount, summary, paperShare, behind }: DashboardStatsProps) => {
   const funds = `${formatNumber(summary.activeAssets)} ${summary.activeAssets === 1 ? "fundo" : "fundos"}`;
+  const total = formatBRL(summary.totalInvested);
   const noShares = summary.activeAssets === 0;
   return (
     <section aria-label="Resumo" className="flex flex-col gap-3">
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-        <div className="col-span-2 flex min-w-0 flex-col justify-center gap-2 rounded-2xl border border-hero-line bg-hero p-5 text-on-hero md:col-span-1 md:row-span-2 md:gap-3 md:p-6">
+        <div className="col-span-2 flex min-w-0 flex-col justify-center gap-2 rounded-2xl border border-hero-line bg-hero p-5 text-on-hero [container-type:inline-size] md:col-span-1 md:row-span-2 md:gap-3 md:p-6">
           <dt className="text-[13px] text-hero-muted">Total investido</dt>
-          <dd className="truncate text-[30px] font-semibold tracking-[-0.03em] tabular-nums md:text-[34px]">
-            {formatBRL(summary.totalInvested)}
+          <dd
+            className="text-[length:min(30px,var(--fit))] font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums md:text-[length:min(34px,var(--fit))]"
+            style={fitTo(total)}
+          >
+            {total}
           </dd>
           <dd className="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
             <span className="bg-hero-paper" style={{ width: `${paperShare}%` }} />

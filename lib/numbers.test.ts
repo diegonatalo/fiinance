@@ -9,6 +9,8 @@ describe("readMoney", () => {
     ["12.50", 12.5],
     ["0.125", null],
     ["1000", 1000],
+    ["R$ 10,00", 10],
+    ["r$1.234,56", 1234.56],
     ["0", 0],
   ])("preço %j vale %s", (text, expected) => {
     const read = readMoney(text, PRICE_RULE);

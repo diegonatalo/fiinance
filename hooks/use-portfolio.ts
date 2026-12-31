@@ -206,6 +206,9 @@ export function usePortfolio(initialData: AppData, persistence: Persistence) {
     /** há um envio em andamento */
     sending: queueState.sending,
     retrySaves: queue.retry,
+    /** tenta salvar o que falta; devolve se nada ficou por salvar */
+    flushSaves: queue.flush,
+    discardSaves: queue.discard,
     /** o que o servidor recusou de vez: a tela mostra algo que não está salvo */
     refusals: [...new Set(Object.values(refusals))],
     /** edições que não foram salvas porque o fundo mudou em outro aparelho ou aba */

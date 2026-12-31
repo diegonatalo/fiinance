@@ -22,20 +22,20 @@ type AveragePriceCalcProps = {
 const MANUAL = "";
 
 export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: AveragePriceCalcProps) => {
-  const held = assets.filter((a) => a.shares > 0);
-  // null: ainda não escolheu, vale o primeiro fundo da carteira
+  // null: ainda não escolheu, vale o primeiro fundo da carteira com cotas
   const [picked, setPicked] = useState<string | null>(null);
   const [manualShares, setManualShares] = useState("");
   const [manualPrice, setManualPrice] = useState("");
   const [newShares, setNewShares] = useState("");
   const [newPrice, setNewPrice] = useState("");
 
-  const assetId = picked ?? held[0]?.id ?? MANUAL;
-  const asset = held.find((a) => a.id === assetId) ?? null;
+  const assetId = picked ?? (assets.find((a) => a.shares > 0) ?? assets[0])?.id ?? MANUAL;
+  const asset = assets.find((a) => a.id === assetId) ?? null;
 
   const manualSharesRead = readShares(manualShares);
   // em branco vale zero; com erro, não há resultado
   const currentShares = asset ? asset.shares : (manualSharesRead.error ? NaN : (manualSharesRead.value ?? 0));
+  const first = currentShares === 0;
   const manualPriceRead = readMoney(manualPrice, AVERAGE_PRICE_RULE);
   const currentPrice = asset ? asset.averagePrice : (manualPriceRead.value ?? NaN);
   const qtyRead = readShares(newShares);
@@ -53,7 +53,7 @@ export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: Ave
   // resumo lido pelo leitor de tela enquanto se digita (a região fica sempre montada)
   const announcement = result
     ? [
-        `Novo preço médio: ${formatPerShare(result.newAveragePrice)}, ${change === 0 ? "não muda" : `${change < 0 ? "cai" : "sobe"} ${amount}`}.`,
+        `Novo preço médio: ${formatPerShare(result.newAveragePrice)}, ${first ? "na primeira compra" : change === 0 ? "não muda" : `${change < 0 ? "cai" : "sobe"} ${amount}`}.`,
         buy && !buy.ok ? `${buy.error} Não dá para aplicar esta compra ao fundo.` : "",
       ].join(" ").trim()
     : "";
@@ -76,9 +76,9 @@ export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: Ave
         <div className="col-span-2">
           <Field label="Fundo">
             <Select value={assetId} onChange={(e) => setPicked(e.target.value)}>
-              {held.map((a) => (
+              {assets.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.ticker} · {formatNumber(a.shares)} cotas a {formatPerShare(a.averagePrice)}
+                  {a.ticker} · {a.shares > 0 ? `${formatNumber(a.shares)} cotas a ${formatPerShare(a.averagePrice)}` : "sem cotas"}
                 </option>
               ))}
               <option value={MANUAL}>Outra posição (digitar)</option>
@@ -90,7 +90,7 @@ export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: Ave
             <Field label="Cotas atuais" error={liveError(manualShares, manualSharesRead)}>
               <Input inputMode="numeric" value={manualShares} onChange={(e) => setManualShares(e.target.value)} placeholder="0" />
             </Field>
-            <Field label="Preço médio atual" error={livePositiveError(manualPrice, manualPriceRead)}>
+            <Field label="Preço médio atual" error={first ? liveError(manualPrice, manualPriceRead) : livePositiveError(manualPrice, manualPriceRead)}>
               <Input inputMode="decimal" value={manualPrice} onChange={(e) => setManualPrice(e.target.value)} placeholder="R$ 0,00" />
             </Field>
           </>
@@ -114,11 +114,15 @@ export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: Ave
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
-              <div className="flex flex-col gap-1">
-                <span className="text-[13px] text-muted">Hoje</span>
-                <span className="text-2xl font-medium text-muted line-through decoration-track">{formatPerShare(currentPrice)}</span>
-              </div>
-              <span className="mb-1.5 text-faint" aria-hidden="true">→</span>
+              {!first && (
+                <>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[13px] text-muted">Hoje</span>
+                    <span className="text-2xl font-medium text-muted line-through decoration-track">{formatPerShare(currentPrice)}</span>
+                  </div>
+                  <span className="mb-1.5 text-faint" aria-hidden="true">→</span>
+                </>
+              )}
               <div className="flex flex-col gap-1">
                 <span className="text-[13px] text-muted">Depois da compra</span>
                 <span className="text-[38px] leading-none font-semibold tracking-[-0.04em] md:text-[40px]">
@@ -131,7 +135,7 @@ export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: Ave
                   change === 0 ? "bg-raised text-fg-soft" : change < 0 ? "bg-up/12 text-up" : "bg-brick/12 text-brick-strong",
                 )}
               >
-                {change === 0 ? "não muda" : `${change < 0 ? "▼ cai" : "▲ sobe"} ${amount} · ${formatChange(result.variationPct)}`}
+                {first ? "primeira compra" : change === 0 ? "não muda" : `${change < 0 ? "▼ cai" : "▲ sobe"} ${amount} · ${formatChange(result.variationPct)}`}
               </span>
             </div>
             <dl className="grid grid-cols-3 gap-3 border-t border-hairline pt-4">

@@ -50,4 +50,20 @@ describe("createSaveQueue", () => {
     await vi.waitFor(() => expect(last()?.pending).toBe(0));
     expect(results).toEqual([{ ok: false, conflict: "limit" }, SAVED]);
   });
+
+  it("flush espera o envio em andamento, tenta de novo o que falhou e diz se ficou algo por salvar", async () => {
+    const { queue, last } = setup();
+    const run = vi.fn().mockRejectedValueOnce(new Error("sem rede")).mockRejectedValueOnce(new Error("sem rede")).mockResolvedValue(SAVED);
+    queue.enqueue(run, () => {});
+    expect(await queue.flush()).toBe(false);
+    expect(await queue.flush()).toBe(false);
+    expect(await queue.flush()).toBe(true);
+    expect(run).toHaveBeenCalledTimes(3);
+
+    queue.enqueue(vi.fn().mockRejectedValue(new Error("sem rede")), () => {});
+    await queue.flush();
+    queue.discard();
+    expect(last()).toEqual({ pending: 0, failure: null, sending: false });
+    expect(await queue.flush()).toBe(true);
+  });
 });
