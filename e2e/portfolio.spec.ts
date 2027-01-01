@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addFii, assetRow, expect, saved, test } from "./fixtures";
+import { PASSWORD, addFii, assetRow, expect, saved, signInByForm, test, withDatabase } from "./fixtures";
 
 test("cadastra fundos de tijolo e de papel e eles continuam lá depois de recarregar", async ({ page }) => {
   await addFii(page, "HGLG11", "10", "150,50", { kind: "Logístico", dividend: "1,10", rating: "8" });
@@ -225,4 +225,30 @@ test("cadastrar um ticker já salvo em outra aba avisa e cita o ticker", async (
   await saved(other);
   await addFii(page, "KNRI11", "7", "100,00");
   await expect(page.getByRole("alert").filter({ hasText: "KNRI11 já está na sua carteira" })).toBeVisible();
+});
+
+test("com a sessão encerrada em outro aparelho, a edição fica na tela e é salva depois de entrar de novo", async ({ page }) => {
+  await addFii(page, "HGLG11", "10", "150,00");
+  await saved(page);
+  const session = await (await page.request.get("/api/auth/get-session")).json();
+  // o cookie continua no navegador, mas a sessão já não existe no banco
+  await withDatabase((db) => db.query(`delete from session where user_id = $1`, [session.user.id]));
+
+  await page.getByRole("table").getByRole("button", { name: "Editar HGLG11" }).click();
+  const dialog = page.getByRole("dialog", { name: "Editar fundo" });
+  await dialog.getByRole("textbox", { name: /^Cotas/ }).fill("77");
+  await dialog.getByRole("button", { name: "Salvar alterações" }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "Sua conta não está mais aberta neste navegador" });
+  await expect(alert).toBeVisible();
+  await expect(page).toHaveURL("/app/carteira");
+  await expect(assetRow(page, "HGLG11")).toContainText("R$ 11.550,00");
+
+  // entra de novo em outra aba, como o aviso pede
+  const other = await page.context().newPage();
+  await signInByForm(other, session.user.email, PASSWORD);
+  await expect(other).toHaveURL("/app");
+  await alert.getByRole("button", { name: "Tentar de novo" }).click();
+  await saved(page);
+  await page.reload();
+  await expect(assetRow(page, "HGLG11")).toContainText("R$ 11.550,00");
 });

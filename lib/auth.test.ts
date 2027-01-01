@@ -326,3 +326,49 @@ describe("trocar a senha", () => {
     expect((await post("sign-in/email", { email: users()[0].email, password: PASSWORD })).status).toBe(200);
   });
 });
+
+describe("sessão lida no servidor (Server Actions e telas)", () => {
+  const DAY_MS = 24 * 60 * 60_000;
+  const session = () => store.session[0] as { expiresAt: Date };
+  /** Como o lib/session.ts lê a sessão, mais os cabeçalhos que o nextCookies transformaria em cookies. */
+  const read = (cookie: string) => auth.api.getSession({ headers: new Headers({ cookie }), returnHeaders: true });
+
+  it("vencida ou encerrada em outro aparelho: devolve null e não mexe no cookie", async () => {
+    const { cookie } = await signUp();
+    session().expiresAt = new Date(Date.now() - 1000);
+    const expired = await read(cookie);
+    expect(expired.response).toBeNull();
+    expect(expired.headers?.getSetCookie() ?? []).toEqual([]);
+
+    store.session = [];
+    const revoked = await read(cookie);
+    expect(revoked.response).toBeNull();
+    expect(revoked.headers?.getSetCookie() ?? []).toEqual([]);
+  });
+
+  it("válida: renova o cookie uma vez por dia de uso", async () => {
+    const { cookie } = await signUp();
+    const fresh = await read(cookie);
+    expect(fresh.response?.user.name).toBe("Ana");
+    expect(fresh.headers?.getSetCookie() ?? []).toEqual([]);
+
+    session().expiresAt = new Date(Date.now() + 28 * DAY_MS);
+    const renewed = await read(cookie);
+    expect(renewed.response?.user.name).toBe("Ana");
+    const cookies = renewed.headers?.getSetCookie() ?? [];
+    expect(cookies.find((item) => item.includes("session_token="))).toMatch(/Max-Age=2592000/);
+    expect(session().expiresAt.getTime()).toBeGreaterThan(Date.now() + 29 * DAY_MS);
+  });
+
+  it("pela rota HTTP, o cookie vencido continua saindo", async () => {
+    const { cookie } = await signUp();
+    store.session = [];
+    const response = await auth.handler(new Request(`${ORIGIN}/api/auth/get-session`, { headers: { cookie } }));
+    expect(await response.json()).toBeNull();
+    expect(response.headers.getSetCookie().find((item) => item.includes("session_token="))).toMatch(/Max-Age=0/);
+  });
+
+  it("o keepSessionCookie vem logo antes do nextCookies, que é o último", () => {
+    expect(auth.options.plugins.map((plugin) => plugin.id).slice(-2)).toEqual(["keep-session-cookie", "next-cookies"]);
+  });
+});
