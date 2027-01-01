@@ -173,7 +173,7 @@ export async function restoreAsset(owner: unknown, asset: unknown): Promise<Save
 
 /**
  * "Baixar meus dados" (LGPD, art. 18, V): a conta e a carteira como estão no banco, e não
- * como estão na tela, para o arquivo não perder uma gravação que falhou.
+ * como estão na tela. Antes de chamar, a tela espera a fila de gravação e avisa se algo fica de fora.
  */
 export async function exportMyData(owner: unknown): Promise<AccountExport> {
   const user = await currentOwner(owner);

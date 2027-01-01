@@ -22,10 +22,11 @@ const flushSaves = vi.fn(async () => true);
 const discardSaves = vi.fn();
 
 const assign = vi.fn();
+const notify = vi.fn();
 
 const setup = () =>
   render(
-    <ToastContext value={vi.fn()}>
+    <ToastContext value={notify}>
       <AccountContext value={{ id: "ana", name: "Ana", email: "ana@exemplo.com" }}>
         <RenameAccountContext value={vi.fn()}>
           <PortfolioContext value={{ flushSaves, discardSaves } as unknown as Portfolio}>
@@ -87,6 +88,53 @@ describe("AccountPage: sair", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível sair.");
     expect(authClient.signOut).not.toHaveBeenCalled();
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+describe("AccountPage: baixar os dados", () => {
+  const click = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+
+  beforeEach(() => {
+    exportMyData.mockResolvedValue({});
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  });
+
+  it("espera o que ainda está sendo salvo, para o arquivo não sair sem isso", async () => {
+    let finish: (saved: boolean) => void = () => {};
+    flushSaves.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    setup();
+    await click("Baixar meus dados");
+    expect(flushSaves).toHaveBeenCalledOnce();
+    expect(exportMyData).not.toHaveBeenCalled();
+    finish(true);
+    await waitFor(() => expect(notify).toHaveBeenCalledWith("Seus dados foram baixados"));
+  });
+
+  it("com mudanças que não dá para salvar, avisa antes e não diz que o arquivo está completo", async () => {
+    flushSaves.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+    setup();
+    await click("Baixar meus dados");
+    expect(await screen.findByRole("dialog", { name: "Baixar sem as últimas mudanças?" })).toBeInTheDocument();
+    await click("Cancelar");
+    expect(exportMyData).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Baixar meus dados" })).toHaveFocus();
+
+    await click("Baixar meus dados");
+    await userEvent.click(await screen.findByRole("button", { name: "Baixar assim mesmo" }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith("Seus dados foram baixados, sem as últimas mudanças"));
+    expect(notify).toHaveBeenCalledOnce();
+  });
+
+  it("se o arquivo não sai com mudanças por salvar, não manda recarregar, o que as perderia", async () => {
+    flushSaves.mockResolvedValueOnce(false);
+    exportMyData.mockRejectedValue(new Error("offline"));
+    setup();
+    await click("Baixar meus dados");
+    await userEvent.click(await screen.findByRole("button", { name: "Baixar assim mesmo" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Não foi possível baixar seus dados.");
+    expect(alert).not.toHaveTextContent(/recarregue/i);
   });
 });
 
