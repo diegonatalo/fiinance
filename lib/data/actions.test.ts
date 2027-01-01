@@ -15,7 +15,7 @@ import type { Asset } from "@/types/fii";
  * logada é `shared.userId`). Sem DATABASE_URL, é pulado.
  */
 
-const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 const testSchema = `actions_test_${Date.now().toString(36)}`;
 
 const shared = vi.hoisted(() => ({

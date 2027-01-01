@@ -20,7 +20,7 @@ import type { Asset } from "@/types/fii";
  * pool do teste, que é fechado no fim. Sem DATABASE_URL, é pulado.
  */
 
-const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 const testSchema = `actions_lock_test_${Date.now().toString(36)}`;
 /** cadastros ao mesmo tempo, cada um na sua conexão */
 const RACERS = 6;
