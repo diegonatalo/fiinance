@@ -5,9 +5,10 @@ import { useState } from "react";
 import { AuthForm, type AuthMode } from "@/components/auth-form";
 import { AuthFrame, AuthHeading, textLinkClass } from "@/components/auth-shell";
 import { CheckEmail } from "@/components/check-email";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, safeRedirect, type SignUpInput } from "@/lib/auth-form";
-import { RETURN_PARAM, paths } from "@/lib/paths";
+import { RETURN_PARAM, paths, withReturn } from "@/lib/paths";
 
 const COPY = {
   "sign-in": {
@@ -36,8 +37,9 @@ type Pending = { email: string; reason: "sign-up" | "unverified" };
  * entrou (navega para o app) ou falta confirmar o e-mail (`onPending`).
  */
 const send = async (mode: AuthMode, values: SignUpInput, onPending: (pending: Pending) => void) => {
-  // o link do e-mail de confirmação volta para /confirmar-email, já com a sessão aberta
-  const callbackURL = paths.confirmEmail;
+  // o link do e-mail de confirmação volta para /confirmar-email, já com a sessão aberta, e de
+  // lá a pessoa segue para a página que tinha pedido
+  const callbackURL = withReturn(paths.confirmEmail, returnTo());
   if (mode === "sign-up") {
     // com a confirmação obrigatória, o cadastro não abre sessão (e responde igual se o
     // e-mail já tiver conta: o aviso vai por e-mail)
@@ -60,6 +62,7 @@ const send = async (mode: AuthMode, values: SignUpInput, onPending: (pending: Pe
 export const AuthScreen = ({ mode }: { mode: AuthMode }) => {
   const copy = COPY[mode];
   const [pending, setPending] = useState<Pending | null>(null);
+  const from = useReturnTo();
   if (pending)
     return (
       <AuthFrame>
@@ -75,14 +78,14 @@ export const AuthScreen = ({ mode }: { mode: AuthMode }) => {
       />
       {mode === "sign-in" && (
         <p className="mt-4 text-sm">
-          <Link href={paths.forgotPassword} className={textLinkClass}>
+          <Link href={withReturn(paths.forgotPassword, from)} className={textLinkClass}>
             Esqueci minha senha
           </Link>
         </p>
       )}
       <p className="mt-6 text-sm text-muted">
         {copy.switchText}{" "}
-        <Link href={copy.switchHref} className={textLinkClass}>
+        <Link href={withReturn(copy.switchHref, from)} className={textLinkClass}>
           {copy.switchLabel}
         </Link>
       </p>

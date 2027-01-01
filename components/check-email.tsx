@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AuthError, AuthHeading, AuthStatus, BackToSignIn, primaryButtonClass } from "@/components/auth-shell";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-form";
-import { paths } from "@/lib/paths";
+import { paths, withReturn } from "@/lib/paths";
 import { SITE_NAME } from "@/lib/site";
 
 type Props = {
@@ -22,6 +23,7 @@ const TITLE = "Confira seu e-mail";
 export const CheckEmail = ({ email, reason }: Props) => {
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  const from = useReturnTo();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export const CheckEmail = ({ email, reason }: Props) => {
     setState("sending");
     setError(null);
     try {
-      const { error: failure } = await authClient.sendVerificationEmail({ email, callbackURL: paths.confirmEmail });
+      const { error: failure } = await authClient.sendVerificationEmail({ email, callbackURL: withReturn(paths.confirmEmail, from) });
       if (!failure) return setState("sent");
       setError(authErrorMessage(failure));
     } catch {

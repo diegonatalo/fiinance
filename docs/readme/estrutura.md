@@ -11,7 +11,7 @@
 ├── drizzle/      migrações do banco, geradas por pnpm db:generate
 ├── hooks/        use-portfolio (estado e salvamento), use-account, use-portfolio-context (a carteira compartilhada entre as telas), use-toast (avisos),
 │                 use-theme (claro, escuro ou sistema), use-install-prompt (botão de instalar),
-│                 use-search-params (o token dos links dos e-mails)
+│                 use-search-params (o token dos links dos e-mails), use-return-to (a página para onde ir depois de entrar)
 ├── e2e/          testes de ponta a ponta (Playwright); a11y.spec.ts passa o axe nas telas
 ├── components/   interface (ui/: Button, Card, Modal, Field, Input), marca, providers, telas de conta
 └── proxy.ts      manda para /entrar quem abre o app sem o cookie de sessão

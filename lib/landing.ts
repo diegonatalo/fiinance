@@ -82,7 +82,7 @@ export const FEATURES: Feature[] = [
   {
     icon: "chart",
     title: "Diversificação em donuts",
-    text: "Por tipo, tijolo por segmento e papel por risco.",
+    text: "Tijolo por segmento e papel por risco. A fatia de cada tipo fica junto do total investido.",
   },
   {
     icon: "calculator",

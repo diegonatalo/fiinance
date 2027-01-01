@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { AuthError, AuthNotice, AuthShell, BackToSignIn, primaryButtonClass } from "@/components/auth-shell";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { useSearchParams } from "@/hooks/use-search-params";
 import { authClient } from "@/lib/auth-client";
-import { paths } from "@/lib/paths";
 
 /**
  * Para onde o link de confirmação leva. Com o link válido, o Better Auth já
@@ -14,6 +14,7 @@ import { paths } from "@/lib/paths";
  */
 export const ConfirmEmailScreen = () => {
   const params = useSearchParams();
+  const returnTo = useReturnTo();
   const failed = Boolean(params?.get("error"));
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => {
@@ -54,7 +55,7 @@ export const ConfirmEmailScreen = () => {
         <div className="flex flex-col gap-4">
           <AuthNotice>Tudo certo! Sua conta está confirmada.</AuthNotice>
           {/* navegação completa: o app abre do zero, já com a sessão nova */}
-          <a href={paths.home} className={`${primaryButtonClass} grid place-items-center`}>
+          <a href={returnTo} className={`${primaryButtonClass} grid place-items-center`}>
             Abrir o app
           </a>
         </div>

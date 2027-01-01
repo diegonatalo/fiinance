@@ -11,7 +11,7 @@ import { migrationFiles, migrationStatements } from "@/lib/db/migration-files";
  * as consultas do app para o schema do teste. Sem DATABASE_URL, é pulado.
  */
 
-const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 const schema = `migration_test_${Date.now().toString(36)}`;
 
 const statements = (file: string) => migrationStatements(file, schema);

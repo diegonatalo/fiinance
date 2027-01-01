@@ -99,6 +99,8 @@ export const AccountPage = () => {
   const [password, setPassword] = useState("");
   // sair com mudanças que não foram salvas: guarda qual dos dois "Sair" espera a resposta
   const [unsaved, setUnsaved] = useState<{ everywhere: boolean } | null>(null);
+  // baixar os dados com mudanças que não foram salvas: o arquivo sai do banco, sem elas
+  const [confirmPartial, setConfirmPartial] = useState(false);
 
   const closeDelete = () => {
     setConfirmDelete(false);
@@ -106,15 +108,26 @@ export const AccountPage = () => {
   };
 
   // durante uma operação os botões usam aria-disabled e ignoram o clique: com `disabled`, o foco cairia no <body>
-  const downloadData = async () => {
+  const downloadData = async (partial = false) => {
     if (pending) return;
+    setConfirmPartial(false);
     setPending(true);
     setError(null);
+    if (!partial && !(await flushSaves())) {
+      setPending(false);
+      setConfirmPartial(true);
+      return;
+    }
     try {
       download(exportFileName(new Date()), await exportMyData(account.id));
-      notify("Seus dados foram baixados");
+      notify(partial ? "Seus dados foram baixados, sem as últimas mudanças" : "Seus dados foram baixados");
     } catch {
-      setError("Não foi possível baixar seus dados. Recarregue a página e tente de novo.");
+      // com mudanças por salvar, recarregar a página as perderia
+      setError(
+        partial
+          ? "Não foi possível baixar seus dados. Confira a conexão e se a sua conta continua aberta neste navegador, e tente de novo."
+          : "Não foi possível baixar seus dados. Recarregue a página e tente de novo.",
+      );
     } finally {
       setPending(false);
     }
@@ -201,7 +214,7 @@ export const AccountPage = () => {
           </p>
         </div>
         <div>
-          <Button variant="outline" onClick={downloadData} aria-disabled={pending || undefined} className="max-sm:w-full">
+          <Button variant="outline" onClick={() => downloadData()} aria-disabled={pending || undefined} className="max-sm:w-full">
             <DownloadSimpleIcon size={18} aria-hidden="true" /> Baixar meus dados
           </Button>
         </div>
@@ -255,6 +268,20 @@ export const AccountPage = () => {
             <Button onClick={() => signOut(unsaved?.everywhere, true)} className="bg-down text-white">
               Sair sem salvar
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={confirmPartial} title="Baixar sem as últimas mudanças?" onClose={() => setConfirmPartial(false)}>
+        <div className="flex flex-col gap-5">
+          <p className="text-sm leading-relaxed text-muted">
+            Há mudanças na carteira que ainda não foram salvas, e não deu para salvar agora. O arquivo sairia sem elas.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirmPartial(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={() => downloadData(true)}>Baixar assim mesmo</Button>
           </div>
         </div>
       </Modal>

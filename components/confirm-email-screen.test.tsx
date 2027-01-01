@@ -19,6 +19,17 @@ describe("ConfirmEmailScreen", () => {
     expect(screen.getByRole("link", { name: "Abrir o app" })).toBeInTheDocument();
   });
 
+  it("leva à página pedida antes do cadastro, só se for do app", async () => {
+    authClient.getSession.mockResolvedValue({ data: { user: { email: "ana@exemplo.com" } } });
+    window.history.replaceState(null, "", "/confirmar-email?de=%2Fapp%2Fcarteira");
+    const { unmount } = render(<ConfirmEmailScreen />);
+    expect(await screen.findByRole("link", { name: "Abrir o app" })).toHaveAttribute("href", "/app/carteira");
+    unmount();
+    window.history.replaceState(null, "", "/confirmar-email?de=https%3A%2F%2Foutro.test");
+    render(<ConfirmEmailScreen />);
+    expect(await screen.findByRole("link", { name: "Abrir o app" })).toHaveAttribute("href", "/app");
+  });
+
   it("aberta sem sessão, não diz que a conta foi confirmada e manda entrar", async () => {
     render(<ConfirmEmailScreen />);
     expect(await title("Já está com o e-mail confirmado?")).toBeInTheDocument();

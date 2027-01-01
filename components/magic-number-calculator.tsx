@@ -19,15 +19,19 @@ const toField = (n: number) => String(n).replace(".", ",");
 
 export const MagicNumberCalc = ({ assets, className }: MagicNumberCalcProps) => {
   const held = assets.filter((a) => a.shares > 0);
-  // null: ainda não escolheu, vale o primeiro fundo da carteira
+  // null: ainda não escolheu, vale o primeiro fundo da carteira; o mesmo quando o escolhido
+  // saiu da lista (a tela visitada continua montada enquanto a pessoa o exclui ou zera as cotas)
   const [picked, setPicked] = useState<string | null>(null);
-  const [typedDividend, setTypedDividend] = useState<string | null>(null);
+  // o provento digitado vale só para o fundo em que foi digitado
+  const [typed, setTyped] = useState<{ assetId: string; dividend: string } | null>(null);
   const [price, setPrice] = useState("");
   const [manualShares, setManualShares] = useState("");
 
-  const assetId = picked ?? held[0]?.id ?? MANUAL;
+  const pickedExists = picked === MANUAL || held.some((a) => a.id === picked);
+  const assetId = (pickedExists ? picked : null) ?? held[0]?.id ?? MANUAL;
   const asset = held.find((a) => a.id === assetId) ?? null;
   const last = asset && asset.lastDividend > 0 ? asset.lastDividend : null;
+  const typedDividend = typed?.assetId === assetId ? typed.dividend : null;
   const dividend = typedDividend ?? (last ? toField(last) : "");
   const sharesRead = readShares(manualShares);
   // em branco vale zero; com erro, não há resultado
@@ -48,7 +52,7 @@ export const MagicNumberCalc = ({ assets, className }: MagicNumberCalcProps) => 
 
   function pick(id: string) {
     setPicked(id);
-    setTypedDividend(null);
+    setTyped(null);
   }
 
   return (
@@ -76,7 +80,7 @@ export const MagicNumberCalc = ({ assets, className }: MagicNumberCalcProps) => 
           hint={typedDividend === null && last ? "último rendimento cadastrado" : undefined}
           error={livePositiveError(dividend, dividendRead)}
         >
-          <Input inputMode="decimal" value={dividend} onChange={(e) => setTypedDividend(e.target.value)} placeholder="R$ 0,00" />
+          <Input inputMode="decimal" value={dividend} onChange={(e) => setTyped({ assetId, dividend: e.target.value })} placeholder="R$ 0,00" />
         </Field>
         <Field label="Preço da cota" error={livePositiveError(price, priceRead)}>
           <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="R$ 0,00" />

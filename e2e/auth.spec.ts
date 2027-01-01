@@ -59,6 +59,25 @@ test("cria a conta pela tela, confirma pelo e-mail, e a carteira fica na conta",
   await expect(assetRow(page, "HGLG11")).toContainText("R$ 1.500,00");
 });
 
+test("quem cria a conta a partir de uma página do app chega a ela depois de confirmar o e-mail", async ({ page }) => {
+  const email = uniqueEmail();
+  await page.goto("/app/calculadoras");
+  await expect(page).toHaveURL("/entrar?de=%2Fapp%2Fcalculadoras");
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL("/cadastro?de=%2Fapp%2Fcalculadoras");
+  await page.getByRole("textbox", { name: "Nome" }).fill("Ana");
+  await page.getByRole("textbox", { name: "E-mail" }).fill(email);
+  // pelo papel: a tela de entrar continua montada e escondida, e o `getByLabel` acharia as duas
+  await page.getByRole("textbox", { name: "Senha", exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Confira seu e-mail" })).toBeVisible();
+
+  await page.goto((await emailTo(email, SUBJECTS.confirm)).link);
+  await expect(page.getByRole("heading", { level: 1, name: "E-mail confirmado" })).toBeVisible();
+  await page.getByRole("link", { name: "Abrir o app" }).click();
+  await expect(page).toHaveURL("/app/calculadoras");
+});
+
 test("com a sessão vencida, o login guarda a página pedida", async ({ page, baseURL }) => {
   // o cookie ainda está no navegador, mas a sessão já não existe no banco
   await page.context().addCookies([{ name: "better-auth.session_token", value: "vencida", url: baseURL! }]);

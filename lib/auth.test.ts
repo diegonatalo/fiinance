@@ -209,6 +209,21 @@ describe("confirmação do e-mail", () => {
     expect(users()[0].emailVerified).toBe(true);
   });
 
+  it("os links dos e-mails guardam a página pedida, com o link bom ou vencido", async () => {
+    const email = nextEmail();
+    const from = "?de=%2Fapp%2Fcarteira";
+    await post("sign-up/email", { name: "Ana", email, password: PASSWORD, callbackURL: `/confirmar-email${from}` });
+    const { url } = linkSentTo(email);
+    expect((await get(url)).location).toBe(`/confirmar-email${from}`);
+    const broken = new URL((await get(url.replace(/token=[^&]+/, "token=inventado"))).location!, ORIGIN);
+    expect(Object.fromEntries(broken.searchParams)).toEqual({ de: "/app/carteira", error: "INVALID_TOKEN" });
+
+    await post("request-password-reset", { email, redirectTo: `/redefinir-senha${from}` });
+    const reset = new URL((await get(linkSentTo(email).url)).location!, ORIGIN);
+    expect(reset.searchParams.get("de")).toBe("/app/carteira");
+    expect(reset.searchParams.get("token")).toBeTruthy();
+  });
+
   it("entrar sem confirmar recusa com EMAIL_NOT_VERIFIED e manda um link novo", async () => {
     const email = nextEmail();
     await post("sign-up/email", { name: "Ana", email, password: PASSWORD });
@@ -324,5 +339,51 @@ describe("trocar a senha", () => {
     const result = await post("change-password", { currentPassword: PASSWORD, newPassword: "senha-nova-456789" }, { cookie });
     expect(result.status).toBe(404);
     expect((await post("sign-in/email", { email: users()[0].email, password: PASSWORD })).status).toBe(200);
+  });
+});
+
+describe("sessão lida no servidor (Server Actions e telas)", () => {
+  const DAY_MS = 24 * 60 * 60_000;
+  const session = () => store.session[0] as { expiresAt: Date };
+  /** Como o lib/session.ts lê a sessão, mais os cabeçalhos que o nextCookies transformaria em cookies. */
+  const read = (cookie: string) => auth.api.getSession({ headers: new Headers({ cookie }), returnHeaders: true });
+
+  it("vencida ou encerrada em outro aparelho: devolve null e não mexe no cookie", async () => {
+    const { cookie } = await signUp();
+    session().expiresAt = new Date(Date.now() - 1000);
+    const expired = await read(cookie);
+    expect(expired.response).toBeNull();
+    expect(expired.headers?.getSetCookie() ?? []).toEqual([]);
+
+    store.session = [];
+    const revoked = await read(cookie);
+    expect(revoked.response).toBeNull();
+    expect(revoked.headers?.getSetCookie() ?? []).toEqual([]);
+  });
+
+  it("válida: renova o cookie uma vez por dia de uso", async () => {
+    const { cookie } = await signUp();
+    const fresh = await read(cookie);
+    expect(fresh.response?.user.name).toBe("Ana");
+    expect(fresh.headers?.getSetCookie() ?? []).toEqual([]);
+
+    session().expiresAt = new Date(Date.now() + 28 * DAY_MS);
+    const renewed = await read(cookie);
+    expect(renewed.response?.user.name).toBe("Ana");
+    const cookies = renewed.headers?.getSetCookie() ?? [];
+    expect(cookies.find((item) => item.includes("session_token="))).toMatch(/Max-Age=2592000/);
+    expect(session().expiresAt.getTime()).toBeGreaterThan(Date.now() + 29 * DAY_MS);
+  });
+
+  it("pela rota HTTP, o cookie vencido continua saindo", async () => {
+    const { cookie } = await signUp();
+    store.session = [];
+    const response = await auth.handler(new Request(`${ORIGIN}/api/auth/get-session`, { headers: { cookie } }));
+    expect(await response.json()).toBeNull();
+    expect(response.headers.getSetCookie().find((item) => item.includes("session_token="))).toMatch(/Max-Age=0/);
+  });
+
+  it("o keepSessionCookie vem logo antes do nextCookies, que é o último", () => {
+    expect(auth.options.plugins.map((plugin) => plugin.id).slice(-2)).toEqual(["keep-session-cookie", "next-cookies"]);
   });
 });

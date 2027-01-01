@@ -37,9 +37,9 @@ const VISUALS: Record<Exclude<FeatureIcon, "target">, ReactNode> = {
       R$ 243,61<span className="text-base font-medium text-fg-soft"> /mês</span>
     </span>
   ),
+  // os dois donuts do painel: tijolo por segmento e papel por risco
   chart: (
     <span className="flex gap-3.5">
-      <Donut arcs={[["var(--c-paper)", 50.9, 0], ["var(--c-brick)", 47.5, 51.7]]} />
       <Donut
         arcs={[
           ["var(--c-series-1)", 32.6, 0],

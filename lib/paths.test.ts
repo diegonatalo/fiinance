@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { paths, signInPath } from "@/lib/paths";
+import { paths, signInPath, withReturn } from "@/lib/paths";
+
+describe("withReturn", () => {
+  it("leva a página pedida para outra tela de conta", () => {
+    expect(withReturn(paths.signUp, "/app/carteira")).toBe("/cadastro?de=%2Fapp%2Fcarteira");
+    expect(withReturn(paths.signUp, paths.home)).toBe(paths.signUp);
+  });
+});
 
 describe("signInPath", () => {
   it("guarda a página pedida para voltar depois de entrar", () => {

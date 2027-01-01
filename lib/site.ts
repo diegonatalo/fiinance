@@ -3,7 +3,7 @@
  * Para publicar em outro domínio, defina NEXT_PUBLIC_SITE_URL no build.
  */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://fiinance1.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://fiinance1.vercel.app"
 ).replace(/\/+$/, "");
 
 /**
