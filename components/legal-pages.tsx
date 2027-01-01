@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PRIVACY_EMAIL, SOURCE_URL } from "@/lib/site";
 
 /** Data da última mudança em cada texto (`AAAA-MM-DD`). */
-const PRIVACY_UPDATED_AT = "2026-12-25";
+const PRIVACY_UPDATED_AT = "2027-01-01";
 const TERMS_UPDATED_AT = "2026-12-03";
 
 const linkClass = "font-medium text-paper-strong underline underline-offset-2";
@@ -117,8 +117,9 @@ export const PrivacyPage = () => (
               </p>
               <ul className="list-disc space-y-2 pl-5">
                 <li>
-                  <code>better-auth.session_token</code>: mantém você conectado. Dura até você sair ou até 30 dias sem
-                  uso. Os scripts da página não o leem, e ele só vai para este site.
+                  <code>better-auth.session_token</code>, que em endereços https, como o do site publicado, aparece
+                  com um prefixo: <code>__Secure-better-auth.session_token</code>. Mantém você conectado. Dura até você
+                  sair ou até 30 dias sem uso. Os scripts da página não o leem, e ele só vai para este site.
                 </li>
                 <li>
                   <code>fiinance:theme:v1</code>, no armazenamento do navegador: a sua escolha de tema claro ou escuro.
