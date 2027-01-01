@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
-import { applyBuy, simulateAveragePrice } from "@/lib/average-price";
+import { applyBuy, missingFieldMessage, simulateAveragePrice } from "@/lib/average-price";
 import { cn } from "@/lib/cn";
 import { formatBRL, formatChange, formatNumber, formatPerShare } from "@/lib/format";
 import { liveError, livePositiveError, readMoney, readShares } from "@/lib/numbers";
@@ -56,7 +56,7 @@ export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: Ave
   const announcement = result
     ? [
         `Novo preço médio: ${formatPerShare(result.newAveragePrice)}, ${first ? "na primeira compra" : change === 0 ? "não muda" : `${change < 0 ? "cai" : "sobe"} ${amount}`}.`,
-        buy && !buy.ok ? `${buy.error} Não dá para aplicar esta compra ao fundo.` : "",
+        buy && !buy.ok ? `Não dá para aplicar esta compra ao fundo. ${buy.error}` : "",
       ].join(" ").trim()
     : "";
 
@@ -111,7 +111,9 @@ export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: Ave
       <div className="flex flex-col gap-[18px] rounded-2xl border border-line bg-bg p-5 tabular-nums md:p-6">
         {!result ? (
           <p className="py-6 text-center text-sm text-muted">
-            {asset ? "Preencha a compra para ver o novo preço médio." : "Preencha sua posição atual e a compra para ver o novo preço médio."}
+            {asset && asset.shares > 0 && asset.averagePrice <= 0
+              ? missingFieldMessage(asset, "o preço médio")
+              : asset ? "Preencha a compra para ver o novo preço médio." : "Preencha sua posição atual e a compra para ver o novo preço médio."}
           </p>
         ) : (
           <>
@@ -161,7 +163,7 @@ export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: Ave
             )}
             {buy && !buy.ok && (
               <p className="text-sm text-down">
-                {buy.error} Não dá para aplicar esta compra ao fundo.
+                Não dá para aplicar esta compra ao fundo. {buy.error}
               </p>
             )}
           </>

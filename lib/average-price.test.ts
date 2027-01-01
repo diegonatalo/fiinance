@@ -47,6 +47,17 @@ describe("applyBuy", () => {
     if (!buy.ok) expect(buy.error).toMatch(/preço médio passaria do limite/);
   });
 
+  it.each([
+    ["o perfil de risco", { type: "papel", segment: null, risk: null }],
+    ["o segmento", { segment: null }],
+    ["o preço médio", { averagePrice: 0 }],
+  ] as const)("fundo antigo sem %s no cadastro: diz o que falta e onde completar", (field, gap) => {
+    expect(applyBuy({ ...asset, ...gap }, 5, 10)).toEqual({
+      ok: false,
+      error: `Falta ${field} no cadastro de HGLG11: edite o fundo em Carteira e volte aqui.`,
+    });
+  });
+
   it("recusa cotas fracionadas, zero ou preço inválido", () => {
     expect(applyBuy(asset, 1.5, 10).ok).toBe(false);
     expect(applyBuy(asset, 0, 10).ok).toBe(false);

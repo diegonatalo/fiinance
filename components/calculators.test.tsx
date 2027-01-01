@@ -77,6 +77,20 @@ describe("AveragePriceCalc", () => {
     expect(onRecord).not.toHaveBeenCalled();
   });
 
+  it("num fundo antigo com o cadastro incompleto, explica o que falta em vez de culpar os valores", async () => {
+    const paper: Asset = { ...hglg, ticker: "MXRF11", type: "papel", segment: null };
+    const { rerender } = render(<AveragePriceCalc assets={[paper]} onRecord={() => true} />);
+    await userEvent.type(field("Cotas compradas"), "5");
+    await userEvent.type(field("Preço por cota"), "10");
+    expect(screen.queryByRole("button", { name: /Aplicar esta compra/ })).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Não dá para aplicar esta compra ao fundo. Falta o perfil de risco no cadastro de MXRF11: edite o fundo em Carteira e volte aqui.",
+    );
+    // sem o preço médio não há nem o que calcular
+    rerender(<AveragePriceCalc assets={[{ ...hglg, averagePrice: 0 }]} onRecord={() => true} />);
+    expect(screen.getByText(/^Falta o preço médio no cadastro de HGLG11/)).toBeInTheDocument();
+  });
+
   it.each(["-3", "1,5", "abc"])("compra de %s cotas mostra o erro no campo e nenhum resultado (FIN-15)", async (text) => {
     render(<AveragePriceCalc assets={[hglg]} onRecord={() => true} />);
     await userEvent.type(field("Preço por cota"), "12");

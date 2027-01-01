@@ -45,6 +45,21 @@ export function simulateAveragePrice(
   };
 }
 
+/**
+ * O que falta no cadastro de um fundo antigo, de antes de o campo ser obrigatório; null quando está
+ * completo. O servidor não grava um fundo assim: a pessoa completa o cadastro antes da compra.
+ */
+export function missingField(asset: Asset): string | null {
+  if (asset.type === "papel" && asset.risk === null) return "o perfil de risco";
+  if (asset.type === "tijolo" && asset.segment === null) return "o segmento";
+  if (asset.shares > 0 && asset.averagePrice <= 0) return "o preço médio";
+  return null;
+}
+
+/** Por que a calculadora não usa o fundo, e o que fazer. */
+export const missingFieldMessage = (asset: Asset, field: string) =>
+  `Falta ${field} no cadastro de ${asset.ticker}: edite o fundo em Carteira e volte aqui.`;
+
 export type BuyResult = { ok: true; asset: Asset } | { ok: false; error: string };
 
 /**
@@ -57,6 +72,8 @@ export function applyBuy(asset: Asset, shares: number, price: number): BuyResult
   if (!Number.isInteger(shares) || shares <= 0 || !Number.isFinite(price) || price <= 0) {
     return { ok: false, error: "Informe uma compra válida, com cotas inteiras." };
   }
+  const missing = missingField(asset);
+  if (missing) return { ok: false, error: missingFieldMessage(asset, missing) };
   const total = asset.shares + shares;
   if (total > LIMITS.shares) {
     return {
