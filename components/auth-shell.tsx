@@ -3,7 +3,8 @@ import type { ReactNode, Ref } from "react";
 import { BrandLink } from "@/components/brand";
 import { LandingThemeToggle } from "@/components/landing/landing-theme-toggle";
 import { SiteFooter } from "@/components/site-footer";
-import { paths } from "@/lib/paths";
+import { useReturnTo } from "@/hooks/use-return-to";
+import { signInPath } from "@/lib/paths";
 import { SOURCE_URL } from "@/lib/site";
 
 /** Botão principal das telas da conta (o mesmo do formulário de entrar). */
@@ -126,10 +127,13 @@ export const AuthError = ({ children, errorRef }: { children: ReactNode; errorRe
   </p>
 );
 
-export const BackToSignIn = ({ label = "Voltar para entrar" }: { label?: string }) => (
-  <p className="mt-6 text-sm text-muted">
-    <Link href={paths.signIn} className={textLinkClass}>
-      {label}
-    </Link>
-  </p>
-);
+export const BackToSignIn = ({ label = "Voltar para entrar" }: { label?: string }) => {
+  const from = useReturnTo();
+  return (
+    <p className="mt-6 text-sm text-muted">
+      <Link href={signInPath(from)} className={textLinkClass}>
+        {label}
+      </Link>
+    </p>
+  );
+};

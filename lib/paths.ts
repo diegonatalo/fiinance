@@ -15,6 +15,9 @@ export const RETURN_PARAM = "de";
 /** Cabeçalho em que o proxy conta ao app qual página foi pedida (um layout não sabe o endereço). */
 export const REQUESTED_PATH_HEADER = "x-requested-path";
 
+/** Uma tela de conta que guarda `from`, a página para onde ir depois de entrar. */
+export const withReturn = (path: string, from?: string) =>
+  from && from !== paths.home ? `${path}?${RETURN_PARAM}=${encodeURIComponent(from)}` : path;
+
 /** Link de entrar que traz a pessoa de volta para `from` depois. */
-export const signInPath = (from?: string) =>
-  from && from !== paths.home ? `${paths.signIn}?${RETURN_PARAM}=${encodeURIComponent(from)}` : paths.signIn;
+export const signInPath = (from?: string) => withReturn(paths.signIn, from);

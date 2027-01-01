@@ -209,6 +209,21 @@ describe("confirmação do e-mail", () => {
     expect(users()[0].emailVerified).toBe(true);
   });
 
+  it("os links dos e-mails guardam a página pedida, com o link bom ou vencido", async () => {
+    const email = nextEmail();
+    const from = "?de=%2Fapp%2Fcarteira";
+    await post("sign-up/email", { name: "Ana", email, password: PASSWORD, callbackURL: `/confirmar-email${from}` });
+    const { url } = linkSentTo(email);
+    expect((await get(url)).location).toBe(`/confirmar-email${from}`);
+    const broken = new URL((await get(url.replace(/token=[^&]+/, "token=inventado"))).location!, ORIGIN);
+    expect(Object.fromEntries(broken.searchParams)).toEqual({ de: "/app/carteira", error: "INVALID_TOKEN" });
+
+    await post("request-password-reset", { email, redirectTo: `/redefinir-senha${from}` });
+    const reset = new URL((await get(linkSentTo(email).url)).location!, ORIGIN);
+    expect(reset.searchParams.get("de")).toBe("/app/carteira");
+    expect(reset.searchParams.get("token")).toBeTruthy();
+  });
+
   it("entrar sem confirmar recusa com EMAIL_NOT_VERIFIED e manda um link novo", async () => {
     const email = nextEmail();
     await post("sign-up/email", { name: "Ana", email, password: PASSWORD });

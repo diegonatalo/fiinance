@@ -3,13 +3,15 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Field } from "@/components/auth-form";
 import { AuthError, AuthShell, AuthStatus, BackToSignIn, primaryButtonClass } from "@/components/auth-shell";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, hasErrors, validateEmail } from "@/lib/auth-form";
-import { paths } from "@/lib/paths";
+import { paths, withReturn } from "@/lib/paths";
 
 /** "Esqueci minha senha": pede o e-mail e manda o link para escolher uma senha nova. */
 export const ForgotPasswordScreen = () => {
   const id = useId();
+  const from = useReturnTo();
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);
@@ -34,7 +36,8 @@ export const ForgotPasswordScreen = () => {
     setPending(true);
     const address = email.trim();
     try {
-      const { error } = await authClient.requestPasswordReset({ email: address, redirectTo: paths.resetPassword });
+      const redirectTo = withReturn(paths.resetPassword, from);
+      const { error } = await authClient.requestPasswordReset({ email: address, redirectTo });
       if (error) setFormError(authErrorMessage(error));
       else setSentTo(address);
     } catch {

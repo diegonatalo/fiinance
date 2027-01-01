@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Field, PasswordToggle } from "@/components/auth-form";
 import { AuthError, AuthShell, AuthStatus, BackToSignIn, primaryButtonClass, textLinkClass } from "@/components/auth-shell";
+import { useReturnTo } from "@/hooks/use-return-to";
 import { useSearchParams } from "@/hooks/use-search-params";
 import { authClient } from "@/lib/auth-client";
 import { PASSWORD_MIN, authErrorMessage, hasErrors, validateNewPassword } from "@/lib/auth-form";
-import { paths } from "@/lib/paths";
+import { paths, withReturn } from "@/lib/paths";
 
 const EXPIRED = "Esse link venceu ou já foi usado.";
 
@@ -17,6 +18,7 @@ const EXPIRED = "Esse link venceu ou já foi usado.";
  */
 export const ResetPasswordScreen = () => {
   const params = useSearchParams();
+  const from = useReturnTo();
   const token = params?.get("token") ?? null;
   const [done, setDone] = useState(false);
   const [expired, setExpired] = useState(false);
@@ -44,7 +46,7 @@ export const ResetPasswordScreen = () => {
         <>
           <AuthError errorRef={expired ? errorRef : undefined}>{EXPIRED}</AuthError>
           <p className="mt-6 text-sm text-muted">
-            <Link href={paths.forgotPassword} className={textLinkClass}>
+            <Link href={withReturn(paths.forgotPassword, from)} className={textLinkClass}>
               Pedir um link novo
             </Link>
           </p>
