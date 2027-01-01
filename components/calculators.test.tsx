@@ -145,6 +145,42 @@ describe("AveragePriceCalc", () => {
   });
 });
 
+describe("o fundo escolhido sai da carteira enquanto a calculadora continua montada", () => {
+  const knri: Asset = { ...hglg, id: "b", ticker: "KNRI11", shares: 20, averagePrice: 50, lastDividend: 0.5 };
+
+  it("preço médio: volta ao primeiro fundo, com o botão de aplicar, e não ao modo de digitar", async () => {
+    const { rerender } = render(<AveragePriceCalc assets={[hglg, knri]} onRecord={() => true} />);
+    await userEvent.selectOptions(field("Fundo"), "b");
+    await userEvent.type(field("Cotas compradas"), "10");
+    await userEvent.type(field("Preço por cota"), "12");
+    rerender(<AveragePriceCalc assets={[hglg]} onRecord={() => true} />);
+    expect(field("Fundo")).toHaveValue("a");
+    expect(screen.queryByLabelText(/^Cotas atuais/)).toBeNull();
+    expect(screen.getByRole("button", { name: /Aplicar esta compra/ })).toBeInTheDocument();
+    // "Desfazer" a exclusão traz de volta a escolha
+    rerender(<AveragePriceCalc assets={[hglg, knri]} onRecord={() => true} />);
+    expect(field("Fundo")).toHaveValue("b");
+  });
+
+  it("número mágico: também quando as cotas são zeradas, e sem levar o provento digitado para outro fundo", async () => {
+    const { rerender } = render(<MagicNumberCalc assets={[hglg, knri]} />);
+    await userEvent.selectOptions(field("Fundo"), "b");
+    await userEvent.clear(field("Provento por cota"));
+    await userEvent.type(field("Provento por cota"), "0,70");
+    rerender(<MagicNumberCalc assets={[hglg, { ...knri, shares: 0 }]} />);
+    expect(field("Fundo")).toHaveValue("a");
+    expect(screen.queryByLabelText(/^Cotas que você já possui/)).toBeNull();
+    expect(field("Provento por cota")).toHaveValue("1");
+  });
+
+  it("quem escolheu digitar continua digitando", async () => {
+    const { rerender } = render(<AveragePriceCalc assets={[hglg, knri]} onRecord={() => true} />);
+    await userEvent.selectOptions(field("Fundo"), "Outra posição (digitar)");
+    rerender(<AveragePriceCalc assets={[hglg]} onRecord={() => true} />);
+    expect(screen.getByLabelText(/^Cotas atuais/)).toBeInTheDocument();
+  });
+});
+
 describe("CalculatorsPage: aplicar a compra", () => {
   const Page = ({ persistence }: { persistence: Persistence }) => (
     <ToastProvider>

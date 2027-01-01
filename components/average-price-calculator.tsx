@@ -22,14 +22,16 @@ type AveragePriceCalcProps = {
 const MANUAL = "";
 
 export const AveragePriceCalc = ({ assets, onRecord, sharesRef, className }: AveragePriceCalcProps) => {
-  // null: ainda não escolheu, vale o primeiro fundo da carteira com cotas
+  // null: ainda não escolheu, vale o primeiro fundo da carteira com cotas; o mesmo quando o
+  // escolhido saiu da carteira (a tela visitada continua montada enquanto a pessoa o exclui)
   const [picked, setPicked] = useState<string | null>(null);
   const [manualShares, setManualShares] = useState("");
   const [manualPrice, setManualPrice] = useState("");
   const [newShares, setNewShares] = useState("");
   const [newPrice, setNewPrice] = useState("");
 
-  const assetId = picked ?? (assets.find((a) => a.shares > 0) ?? assets[0])?.id ?? MANUAL;
+  const pickedExists = picked === MANUAL || assets.some((a) => a.id === picked);
+  const assetId = (pickedExists ? picked : null) ?? (assets.find((a) => a.shares > 0) ?? assets[0])?.id ?? MANUAL;
   const asset = assets.find((a) => a.id === assetId) ?? null;
 
   const manualSharesRead = readShares(manualShares);
